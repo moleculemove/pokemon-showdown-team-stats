@@ -2,6 +2,7 @@ import type { Bucket, Game, Team } from './types'
 import { pct } from './analyze'
 import { replayUrl } from './parser'
 import { phaseColor } from './palette'
+import { dayLabel } from './time'
 import spriteMap from './sprite-map.json'
 import { t } from '../i18n'
 
@@ -263,7 +264,20 @@ export async function renderGamesPage(
 
     ctx.font = font(10)
     ctx.fillStyle = MUTED
-    ctx.fillText(`${g.phase} · ${shortId(g.id)}`, x + 16, y + 44)
+    const meta = `${g.phase} · ${shortId(g.id)}`
+    // 日期靠右，和左侧的阶段名 + id 各占一头；太长时把字号收小
+    const day = dayLabel(g.time)
+    let metaW = CARD_W - 32
+    if (day) {
+      const dayW = ctx.measureText(day).width
+      metaW = CARD_W - 32 - dayW - 12
+      ctx.fillStyle = '#7c8696'
+      ctx.fillText(day, x + CARD_W - 16 - dayW, y + 44)
+      ctx.fillStyle = MUTED
+    }
+    const metaSize = fitText(ctx, meta, metaW, 10, 8)
+    ctx.font = font(metaSize)
+    ctx.fillText(meta, x + 16, y + 44)
 
     for (let k = 0; k < g.mons.length; k++) {
       const m = g.mons[k]

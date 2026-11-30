@@ -178,6 +178,8 @@ select {
 .card-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 18px; }
 .card-foot .grow { flex: 1; }
 .card-foot .phase { max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 回放日期：等宽数字，别让不同日期把行宽跳来跳去 */
+.when { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- 队伍卡片 ---------- */
 .team-toggle {
@@ -186,8 +188,9 @@ select {
 }
 .team-toggle:hover { color: var(--accent); border-color: #c8d2e4; }
 .replay-list { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--line-soft); display: grid; gap: 4px; }
-.replay-list a { font-size: 12px; display: inline-flex; gap: 8px; align-items: baseline; }
+.replay-list a { font-size: 12px; display: flex; gap: 8px; align-items: baseline; }
 .replay-list .opp { font-size: 11px; color: var(--muted); }
+.replay-list .when { margin-left: auto; }
 
 /* ---------- 使用率 ---------- */
 .usage { padding: 18px 22px 22px; }

@@ -88,6 +88,7 @@ Players and tiers are **tag inputs**: type a value and press <kbd>Enter</kbd> to
 - **Dates** filter on replay upload time and are optional; the *Last 30 / 90 days* / *Any time* buttons just fill the two fields.
 - **Keep** caps how many links are imported (200 / 500 / all). Results are sorted newest first, so truncation drops the oldest games, not random ones.
 - The stage is named `<tier name> · <from>~<to>`, so importing the same tier twice with different windows stays readable.
+- The result preview lists the first few links newest first, each prefixed with the replay's upload date.
 
 One limitation is worth knowing: the API returns **links only, never logs** — it saves you from collecting a list, not from fetching replays.
 
@@ -105,11 +106,11 @@ If none of the given names match anything, the app says so and offers a one-clic
 
 ### The three tabs
 
-- **Games** — card per replay (the six brought + the opponent), 50 games per page, replay ID opens the original battle.
-- **Lineups** — one card per distinct team, collapsed replay list per card (click to expand), 12 teams per page.
+- **Games** — card per replay (the six brought + the opponent), with the replay id and its upload date in the footer, 50 games per page; the id opens the original battle.
+- **Lineups** — one card per distinct team, collapsed replay list per card (click to expand, each game dated), 12 teams per page.
 - **Usage** — usage rate per Pokémon, ranked, with a "number of teams" column as a secondary reading.
 
-Each tab has a *Download page as PNG* button that renders the current page with the same layout (two-column cards, or the usage bar chart) and keeps the file in IndexedDB so it can be downloaded again.
+Each tab has a *Download page as PNG* button that renders the current page with the same layout (two-column cards, or the usage bar chart) — the dates on game cards are drawn in too — and keeps the file in IndexedDB so it can be downloaded again.
 
 ### Tiers
 
@@ -219,6 +220,7 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 - Team preview hides unrevealed formes as `Urshifu-*`; the trailing `-*` is stripped so it counts (and renders) as the base species.
 - Sprites are resolved through a generated index (`src/lib/sprite-map.json`) instead of string concatenation, because Showdown's file names are irregular (`mrmime.png`, `urshifu-rapidstrike.png`). The lookup key is "lowercase, accent-folded, alphanumerics only", i.e. `Mr. Mime` and `Mime Jr.` both land correctly. Anything Showdown has no artwork for (a handful of unreleased formes) draws a small placeholder instead of a broken image.
 - Tiers come from the replay JSON (`formatid` / `format`); when those fields are unavailable, the tier is derived from the link (`smogtours-gen5ou-995198` → `gen5ou`).
+- Replay dates come from the replay JSON's `uploadtime` (Unix seconds); the UI and exported PNGs show them as `YYYY-MM-DD` in local time. Cached records carry a structure version, so records written with a different version are refetched once to pick up new fields — no manual cache clearing needed.
 - The ReplayScouter API is a generated OpenAPI client (`GET/POST /Scout`) with `Access-Control-Allow-Origin: *`, including the preflight, so it works straight from `file://`. It occasionally drops the connection (empty reply), so `scout.ts` retries once after a short delay, gives up after 90 s, and turns a 400 `ProblemDetails` into a readable message. The same battle comes back once per queried player and is collapsed by `canonId`.
 - Scouting saves list-building only: the response has no battle logs, so the app still calls `replay.pokemonshowdown.com` per link.
 - Chromium may disable IndexedDB for `file://` pages; `db.ts` then degrades to an in-memory cache — everything keeps working, but the cache is gone after closing the tab.

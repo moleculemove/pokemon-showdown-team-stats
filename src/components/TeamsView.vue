@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import type { Game, Team } from '../lib/types'
 import { replayUrl } from '../lib/parser'
 import { shortId, spriteUrl } from '../lib/render'
+import { dayLabel } from '../lib/time'
 import { t } from '../i18n'
 
 const props = defineProps<{ teams: Team[]; games: Game[] }>()
@@ -16,6 +17,7 @@ const toggle = (id: string) => {
 const gameOf = (id: string) => props.games.find((g) => g.id === id)
 const oppOf = (id: string) => gameOf(id)?.opp ?? '?'
 const linkOf = (id: string) => gameOf(id)?.linkId ?? id
+const dayOf = (id: string) => dayLabel(gameOf(id)?.time)
 </script>
 
 <template>
@@ -57,6 +59,7 @@ const linkOf = (id: string) => gameOf(id)?.linkId ?? id
       <div v-if="open.has(team.id)" class="replay-list">
         <a v-for="id in team.games" :key="id" :href="replayUrl(linkOf(id))" target="_blank" rel="noreferrer">
           {{ shortId(id) }}<span class="opp">vs {{ oppOf(id) }}</span>
+          <span v-if="dayOf(id)" class="when">{{ dayOf(id) }}</span>
         </a>
       </div>
     </article>

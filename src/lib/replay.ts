@@ -9,7 +9,15 @@ interface RawReplay {
   formatid?: string
   /** 分级展示名，如 [Gen 5] OU */
   format?: string
+  /** 上传时间，Unix 秒 */
+  uploadtime?: number
 }
+
+/**
+ * 缓存结构版本。解析结果多一个字段（或字段含义变化）时把它加一，
+ * 旧记录会被当作未缓存重新抓一次，不用手动清缓存。
+ */
+export const CACHE_VERSION = 2
 
 /** 有些链接少了个连字符（如 smogtours-gen5ou987231），优先试补上连字符的那个 */
 function idCandidates(id: string): string[] {
@@ -29,12 +37,15 @@ export async function fetchReplay(id: string, signal?: AbortSignal): Promise<Rep
       }
       const data = (await res.json()) as RawReplay
       const parsed = parseLog(candidate, data.log || '')
+      const seconds = Number(data.uploadtime)
       return {
         id,
         resolvedId: candidate,
         ...parsed,
         formatId: data.formatid,
         formatName: data.format,
+        uploadTime: seconds > 0 ? seconds * 1000 : undefined,
+        v: CACHE_VERSION,
         fetchedAt: Date.now()
       }
     } catch (e) {

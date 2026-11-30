@@ -160,7 +160,8 @@ export function analyze(file: FileRec, replays: Map<string, ReplayRecord>, targe
         mons,
         team: '',
         tierId,
-        tierName: rec.formatName || tierNameFromId(tierId)
+        tierName: rec.formatName || tierNameFromId(tierId),
+        time: rec.uploadTime
       })
     }
   }

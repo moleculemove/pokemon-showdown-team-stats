@@ -4,6 +4,7 @@ import Modal from './Modal.vue'
 import TagInput from './TagInput.vue'
 import { canonId } from '../lib/parser'
 import { ScoutError, TIER_SUGGESTIONS, scoutReplays, type ScoutResult } from '../lib/scout'
+import { dayLabel } from '../lib/time'
 import { t } from '../i18n'
 import type { PhaseRec } from '../lib/types'
 
@@ -65,6 +66,11 @@ const phases = computed<PhaseRec[]>(() => {
 })
 
 const totalLinks = computed(() => phases.value.reduce((n, p) => n + p.links.length, 0))
+
+/** 结果预览：接口带上传时间，就在链接前面标上日期 */
+const previewLines = computed(() =>
+  kept.value.slice(0, 6).map((h) => (h.at ? `${dayLabel(h.at * 1000)}  ${h.link}` : h.link))
+)
 
 /** 相对清单已有的链接，真正新增的条数 */
 const fresh = computed(() => {
@@ -193,7 +199,7 @@ function submit() {
         </template>
       </p>
       <p v-if="truncated" class="scout-hint">{{ t('scout.truncated', { total: result.hits.length, kept: kept.length }) }}</p>
-      <pre class="scout-links">{{ kept.slice(0, 6).map((h) => h.link).join('\n') }}<template v-if="kept.length > 6">
+      <pre class="scout-links">{{ previewLines.join('\n') }}<template v-if="kept.length > 6">
 … {{ t('scout.previewMore', { n: kept.length - 6 }) }}</template></pre>
     </template>
 

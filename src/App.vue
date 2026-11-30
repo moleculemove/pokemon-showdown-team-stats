@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import * as db from './lib/db'
 import { fileIdFor, linkKeys, mergePhases, parseList } from './lib/parser'
-import { fetchReplay, pool } from './lib/replay'
+import { CACHE_VERSION, fetchReplay, pool } from './lib/replay'
 import { analyze, playerCandidates, resolveTarget } from './lib/analyze'
 import { downloadBlob, renderGamesPage, renderTeamsPage, renderUsagePage } from './lib/render'
 import type { Bucket, Dataset, FileRec, PhaseRec, ReplayRecord } from './lib/types'
@@ -49,16 +49,21 @@ const bucket = computed<Bucket | null>(() => {
 const current = computed(() => files.value.find((f) => f.id === currentId.value) ?? null)
 const totalLinks = computed(() => current.value?.phases.reduce((n, p) => n + p.links.length, 0) ?? 0)
 
-/** 队伍信息为空的记录算没缓存（老版本抓 gen1~4 时日志里没有 |poke|，会存成空队伍） */
+/** 队伍信息为空的记录算没缓存（解析失败或该场没读到任何宝可梦） */
 function hasPokes(rec: ReplayRecord | undefined): boolean {
   if (!rec) return false
   return (rec.pokes.p1?.length ?? 0) + (rec.pokes.p2?.length ?? 0) > 0
 }
 
+/** 可直接用的缓存：有队伍，且结构版本对得上（版本不符的记录会重抓一次以补齐字段） */
+function isCached(rec: ReplayRecord | undefined): boolean {
+  return !!rec && hasPokes(rec) && rec.v === CACHE_VERSION
+}
+
 const cachedLinks = computed(() => {
   if (!current.value) return 0
   return current.value.phases.reduce(
-    (n, p) => n + p.links.filter((id) => hasPokes(replays.value.get(id))).length,
+    (n, p) => n + p.links.filter((id) => isCached(replays.value.get(id))).length,
     0
   )
 })
@@ -119,7 +124,7 @@ async function selectFile(id: string) {
   replays.value = new Map()
   await loadReplays()
   if (current.value) await refresh()
-  if (allLinks().some((l) => !hasPokes(replays.value.get(l)))) void queueFetch()
+  if (allLinks().some((l) => !isCached(replays.value.get(l)))) void queueFetch()
 }
 
 async function loadReplays() {
@@ -254,7 +259,7 @@ async function fetchMissing() {
   const file = current.value
   if (!file) return
   const fileId = file.id
-  const missing = allLinks().filter((id) => !hasPokes(replays.value.get(id)))
+  const missing = allLinks().filter((id) => !isCached(replays.value.get(id)))
   if (!missing.length) return
   busy.active = true
   busy.total = missing.length
@@ -302,7 +307,7 @@ async function refresh() {
     dataset.value = null
     return
   }
-  const key = `ds2::${file.id}::${file.updatedAt ?? 0}::${target.keys.join('+')}`
+  const key = `ds3::${file.id}::${file.updatedAt ?? 0}::${target.keys.join('+')}`
   const cached = await db.get<Dataset>('computed', key)
   if (cached) {
     applyDataset(cached)

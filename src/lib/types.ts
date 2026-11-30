@@ -20,6 +20,10 @@ export interface ReplayRecord {
   formatId?: string
   /** 分级展示名，来自回放的 format，如 [Gen 5] OU */
   formatName?: string
+  /** 回放上传时间（毫秒），来自回放的 uploadtime；取不到时为空 */
+  uploadTime?: number
+  /** 缓存结构版本：低于当前版本的记录会被重新抓取一次 */
+  v?: number
   fetchedAt: number
 }
 
@@ -55,6 +59,8 @@ export interface Game {
   tierId: string
   /** 分级展示名，如 [Gen 5] OU */
   tierName: string
+  /** 回放上传时间（毫秒），来自回放本身；取不到时为空 */
+  time?: number
 }
 
 export interface Team {

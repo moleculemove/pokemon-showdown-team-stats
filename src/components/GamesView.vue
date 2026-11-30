@@ -3,6 +3,7 @@ import type { Game } from '../lib/types'
 import { replayUrl } from '../lib/parser'
 import { shortId, spriteUrl } from '../lib/render'
 import { phaseColor } from '../lib/palette'
+import { dayLabel } from '../lib/time'
 
 defineProps<{ games: Game[]; startIndex: number; phaseOrder: string[] }>()
 </script>
@@ -36,6 +37,7 @@ defineProps<{ games: Game[]; startIndex: number; phaseOrder: string[] }>()
 
       <div class="card-foot">
         <a :href="replayUrl(g.linkId)" target="_blank" rel="noreferrer">{{ shortId(g.linkId) }}</a>
+        <span v-if="g.time" class="when">{{ dayLabel(g.time) }}</span>
         <span class="grow" />
         <span class="phase">{{ g.phase }}</span>
       </div>
