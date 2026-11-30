@@ -1,64 +1,66 @@
 # Showdown Team Stats
 
-Turn a list of **Pokémon Showdown** replay links into a lineup overview and usage statistics — in a single HTML file, with no server, no build step for end users, and no data leaving the browser.
+**中文** | [English](README.en.md)
 
-Drop in a `.txt` of replay URLs (one per line, optional stage headers) — or let *New from fulllifegames.com* find the links for a player and tier — and the app fetches each replay, reads which six Pokémon the chosen player brought, groups identical lineups together, and renders three visual summaries you can export as PNG. Replays from **any generation (1–9) and any tier** can be mixed in one list: every replay carries its own tier, and the statistics can be split by it.
+把一串 **Pokémon Showdown** 回放链接变成阵容一览与使用率统计。整个应用是一个 HTML 文件：不需要安装、不需要服务端，数据不离开浏览器。
 
-Everything — fetching, parsing, grouping, counting, rendering — runs client-side in a Web Worker–free main thread, and results are cached in IndexedDB.
+清单可以是本地 `.txt`（每行一条链接，可带阶段标题行），也可以让 *从 fulllifegames.com 新建* 按玩家与分级直接取回链接。之后应用逐条抓取回放，读出目标玩家每场带上的 6 只宝可梦，把相同阵容归并成一支队伍，并渲染三种可视结果，可导出为 PNG。**Gen 1–9、任意分级**的回放可以混在同一份清单里：每条回放自带分级，统计可按分级切分。
+
+抓取、解析、归并、计数、渲染全部在浏览器本地完成，结果缓存在 IndexedDB 中。
 
 <p align="center">
-  <img src="docs/screenshot-games.png" alt="Games tab" width="820"><br>
-  <em>Games — six brought per replay, tier and team badges in the corner, 50 per page</em>
+  <img src="docs/screenshot-games.png" alt="对局一览" width="820"><br>
+  <em>对局一览 — 每场 6 只，右上角是分级与队伍编号，每页 50 场</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-teams.png" alt="Lineups tab" width="820"><br>
-  <em>Lineups — one card per six-Pokémon combination, with the tier it was used in</em>
+  <img src="docs/screenshot-teams.png" alt="队伍一览" width="820"><br>
+  <em>队伍一览 — 一张卡片一支队伍，标注它用过的分级</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-usage.png" alt="Usage tab" width="820"><br>
-  <em>Usage — per tier, appearances ÷ games, with lineup share as a secondary reading</em>
+  <img src="docs/screenshot-usage.png" alt="使用率" width="820"><br>
+  <em>使用率 — 按分级统计，出场场次 ÷ 对局数，并附队伍占比</em>
 </p>
 
-## Quick start (no install)
+## 快速开始
 
-1. Download the repository (or just [`release/index.html`](release/index.html)).
-2. Double-click the file.
+1. 下载仓库，或只取 [`release/index.html`](release/index.html)。
+2. 双击打开。
 
-That's it: JS, CSS, and all 1,671 sprites are inlined into that one ~2.5 MB HTML file, so it works from `file://` and offline. You still need an internet connection to fetch the replays themselves.
+就这些。JS、CSS 和全部 1,673 张图标都内联在那一个约 2.6 MB 的 HTML 里，因此可以从 `file://` 直接运行，也能离线使用。抓取回放本身仍然需要联网。
 
-The sprite set is Showdown's `gen5` folder, which in practice covers **every species from gen 1 to gen 9** (newer species and formes included), so a mixed-generation list renders completely.
+图标取自 Showdown 的 `gen5` 目录，实际覆盖 **Gen 1–9 的全部种类与形态**，混世代清单也能完整显示。
 
-> **Why sprites are inlined:** under `file://`, an image loaded from a relative path taints the `<canvas>` it is drawn into, and `canvas.toBlob()` then throws a `SecurityError`. Base64 data URLs do not taint the canvas, so PNG export keeps working.
+> 图标之所以内联，是因为在 `file://` 下，相对路径加载的图片会污染 `<canvas>`，随后 `canvas.toBlob()` 会抛 `SecurityError`；base64 data URL 不会，导出 PNG 才能继续工作。
 
-## Build from source
+## 从源码构建
 
-Requires Node.js 20.19+ or 22.12+ (Vite 7).
+需要 Node.js 20.19+ 或 22.12+（Vite 7）。
 
 ```bash
 npm install
 
-npm run dev           # dev server → http://127.0.0.1:5180
-npm run check         # vue-tsc type check
-npm run sprites:index # regenerate src/lib/sprite-map.json after touching public/sprites
-npm run build:single  # → release/index.html  (the distributable)
-npm run build         # → dist/  (multi-file build, needs a static server)
+npm run dev           # 开发服务器 → http://127.0.0.1:5180
+npm run check         # vue-tsc 类型检查
+npm run sprites:index # 改动 public/sprites 后重建 src/lib/sprite-map.json
+npm run build:single  # → release/index.html（交付用的单文件）
+npm run build         # → dist/（多文件构建，需要静态服务器）
 ```
 
-The root `index.html` is the Vite entry point only: it points at `/src/main.ts`, which the dev server has to compile, so double-clicking it shows a short notice rather than the app. Use `release/index.html` to actually run it.
+根目录的 `index.html` 只是 Vite 入口：它指向 `/src/main.ts`，必须由开发服务器编译，所以直接双击只会看到一句提示，不会显示应用。要实际运行请用 `release/index.html`。
 
-## Usage
+## 使用
 
-### Creating a list
+### 创建清单
 
-Three ways in, and all can be extended later:
+三种方式，之后都可以继续追加：
 
-| Method | How |
+| 方式 | 操作 |
 | --- | --- |
-| **Upload file** | Drag a `.txt` onto the window, or click *Upload list*. |
-| **Paste links** | Click *New from links*, type a list name, paste URLs. |
-| **Pull from fulllifegames.com** | Click *New from fulllifegames.com*, give player + tier (+ optional dates) and let [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) find the links. |
+| **上传清单** | 把 `.txt` 拖进窗口，或点 *上传清单*。 |
+| **粘贴链接** | 点 *粘贴链接新建*，填清单名，粘贴链接。 |
+| **从 fulllifegames.com 新建** | 点 *从 fulllifegames.com 新建*，给玩家、分级（可选日期），由 [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) 找链接。 |
 
 ```text
 Mastermind
@@ -66,160 +68,166 @@ https://replay.pokemonshowdown.com/smogtours-gen5ou-995198
 https://replay.pokemonshowdown.com/gen5ou-2702166062
 ```
 
-A line that is not a URL is treated as a stage header and used for grouping and colour-coding; several links may share a line.
+不是链接的行当作阶段标题，用于分组与配色；同一行可以放多条链接。
 
-**Appending** works for both kinds of lists: *Append links* accepts pasted URLs or a file, previews what will be added, and silently skips anything already in the list ("N new / M duplicates ignored").
+**追加**对两种清单都适用：*追加链接* 接受粘贴的链接或文件，先预览会加入多少条，已存在的自动跳过（显示「新增 N 条，M 条重复已忽略」）。
 
-### Pulling the list from fulllifegames.com
+### 从 fulllifegames.com 取链接
 
 <p align="center">
-  <img src="docs/screenshot-scout.png" alt="Scouter dialog" width="620"><br>
-  <em>Player + tier + optional dates in, links out</em>
+  <img src="docs/screenshot-scout.png" alt="侦察对话框" width="620"><br>
+  <em>玩家 + 分级 + 可选日期，换回一串链接</em>
 </p>
 
-*New from fulllifegames.com* / *Add from fulllifegames.com* ask for player names, tier ids and an optional date range, then query the public **ReplayScouter** API (`replayscouter.api.fulllifegames.com/Scout`) and drop the resulting links in as a new stage. Nothing else changes: the logs are still fetched one by one from Showdown, and everything is computed locally.
+*从 fulllifegames.com 新建* / *从 fulllifegames.com 追加* 会要求填玩家名、分级 id 和可选的日期范围，然后查询公开的 **ReplayScouter** 接口（`replayscouter.api.fulllifegames.com/Scout`），把结果作为新的阶段插入。其余流程不变：日志仍然逐条从 Showdown 抓取，所有计算都在本地。
 
-Both lists are **tag inputs**: type a value and press <kbd>Enter</kbd> to commit it, ✕ to remove it. No separators to remember, and a name that happens to contain a comma stays intact.
+玩家与分级都是**标签输入**：输入内容后按 <kbd>Enter</kbd> 提交，点 ✕ 删除。没有分隔符要记，名字里带逗号也不会被切开。
 
-- **Player** takes any number of accounts; each is queried separately and the results are merged, which is how alt accounts end up in one list.
-- **Tier** is the format id, i.e. the `gen5ou` part of a replay URL. A datalist suggests `gen1ou … gen9doublesou`, several tiers can be stacked (they are OR-ed in one request), and any id you type is accepted.
-- **Dates** filter on replay upload time and are optional; the *Last 30 / 90 days* / *Any time* buttons just fill the two fields.
-- **Keep** caps how many links are imported (200 / 500 / all). Results are sorted newest first, so truncation drops the oldest games, not random ones.
-- The stage is named `<tier name> · <from>~<to>`, so importing the same tier twice with different windows stays readable.
+- **玩家名**可以填多个账号，接口逐个查询后合并去重，这就是把小号并进同一份清单的方式。
+- **分级**填格式 id，即回放链接里的 `gen5ou` 这一段。输入框会提示 `gen1ou … gen9doublesou`，可以叠加多个（同一次请求内按 OR 处理），手填的 id 也接受。
+- **日期**按回放上传时间过滤，可留空；*近 30 天* / *近 90 天* / *不限时间* 只是快速填这两个字段。
+- **最多**限制导入条数（200 / 500 / 全部）。结果按时间从新到旧排序，所以截断丢掉的是最旧的比赛。
+- 阶段名形如 `<分级名> · <起>~<止>`，同一个分级用不同时间窗导入两次也不会混淆。
 
-One limitation is worth knowing: the API returns **links only, never logs** — it saves you from collecting a list, not from fetching replays.
+需要知道的一点：接口只返回**链接，不返回日志**——它省去的是收集清单的功夫，回放仍然要逐条抓。
 
-### Which player is "you"
+### 统计谁
 
-The target player is resolved in three steps, and the chip in the toolbar shows which one is in effect:
+目标玩家按三步确定，工具条上的胶囊会显示当前生效的是哪一步：
 
-1. **Explicit player names** (*Player…* dialog) — accepts several aliases, so a player's alt accounts can be merged into one dataset.
-2. Otherwise the **list name** — e.g. `Raiza.txt` → `Raiza`.
-3. Otherwise the **most frequent player** across the fetched replays.
+1. **显式指定的玩家名**（*指定…* 对话框）——可以填多个别名，用来把一个玩家的多个小号合并成一份数据。
+2. 否则用**清单名**——例如 `Raiza.txt` → `Raiza`。
+3. 再否则取**回放里出现次数最多的玩家**。
 
-Matching is case-insensitive and ignores spaces and non-ASCII characters (full-width letters are NFKC-folded first), so `Raiza`, `raiza`, `R A I Z A` and `Ｒａｉｚａ` are the same person. Names are added one per <kbd>Enter</kbd> in the player dialog.
+匹配不区分大小写，并忽略空格与非 ASCII 字符（全角字母先做 NFKC 折叠），所以 `Raiza`、`raiza`、`R A I Z A`、`Ｒａｉｚａ` 是同一个人。玩家名在对话框里按 <kbd>Enter</kbd> 一个一个添加。
 
-If none of the given names match anything, the app says so and offers a one-click fallback to the list name. The toolbar dropdown switches to any other player found in the replays.
+如果一个名字都没匹配上，应用会提示，并提供一键改用清单名。工具条的下拉框可以切到回放里出现的其他玩家。
 
-### The three tabs
+### 三个视图
 
-- **Games** — card per replay (the six brought + the opponent), 50 games per page, replay ID opens the original battle.
-- **Lineups** — one card per distinct team, collapsed replay list per card (click to expand), 12 lineups per page.
-- **Usage** — usage rate per Pokémon, ranked, with a secondary "share of lineups" column.
+- **对局一览** — 每场一张卡片（带来的 6 只 + 对手），每页 50 场，点回放 ID 打开原始回放。
+- **队伍一览** — 每支不同阵容一张卡片，卡片内可展开该队伍的全部回放，每页 12 支。
+- **使用率** — 按宝可梦列出使用率并排名，附「队伍数」作为次要指标。
 
-Each tab has a *Download page as PNG* button that renders the current page with the same layout (two-column cards, or the usage bar chart) and keeps the file in IndexedDB so it can be downloaded again.
+每个视图都有 *下载本页图片*：按与当前页相同的版式（双列卡片或使用率条形图）渲染，文件同时存进 IndexedDB，之后可以再下载一次。
 
-### Tiers
+### 分级
 
-Every replay states the format it was played in (`formatid` / `format` in the replay JSON), e.g. `gen5ou` / `[Gen 5] OU`. That is the **tier** used everywhere in the app.
+每条回放都声明了它所在的格式（回放 JSON 里的 `formatid` / `format`），例如 `gen5ou` / `[Gen 5] OU`。这就是应用里通篇使用的**分级**。
 
-- Game and lineup cards carry a tier badge; a lineup that shows up in more than one tier lists them all.
-- As soon as a list contains more than one tier, a tier strip appears under the tabs: *All* plus one chip per tier with its game count.
-- Picking a tier re-computes everything for that subset — games, lineups, and usage all use that tier's game count as the denominator, and lineup numbering restarts inside the tier (`T01`… per tier).
-- Exported PNGs follow the selection: the tier name goes into the header and the tier id into the filename (`ABR_usage_gen3ou.png`).
+- 对局卡片与队伍卡片带分级徽标；同一支队伍出现在多个分级时会全部列出。
+- 清单里一旦超过一个分级，标签页下方会出现分级条：*全部* 加上每个分级一枚胶囊，并显示各自场次。
+- 选中某个分级后，一切都按该子集重算——对局、队伍、使用率都以这个分级的对局数为分母，队伍编号也在分级内重新从 `T01` 开始。
+- 导出的 PNG 跟随当前选择：分级名进标题，分级 id 进文件名（`ABR_usage_gen3ou.png`）。
 
-Tiers are read from the replay itself, never guessed from species, so a gen 5 OU game and a gen 9 UU game never get mixed up even if the same six Pokémon appear in both.
+分级始终读自回放本身，不从宝可梦反推，所以 Gen 5 OU 与 Gen 9 UU 即使出现同样的 6 只也不会混在一起。
 
-### What counts as "the same team"
+### 「同一支队伍」怎么算
 
-A lineup is identified by the **set of six species** the player brought. Gender, level, and moveset are ignored, so the same six Pokémon count as one lineup regardless of the sets used. Repeat appearances are not collapsed away: they accumulate onto the same lineup, which is what keeps the usage numbers honest.
+一支队伍由玩家带上的**6 只种类集合**确定。性别、等级、配招都不参与判断，所以同样的 6 只无论怎么配都算同一支。重复出场不会被折叠掉：它们累加到同一支队伍上，使用率才真实。
 
-Usage rate is therefore **appearances ÷ games** (a Pokémon that shows up in 11 of 28 games is at 39.3%), with lineups ÷ total lineups as the secondary reading. When a tier is selected, both denominators shrink to that tier.
+因此使用率是 **出场场次 ÷ 对局数**（28 场里出现 11 场就是 39.3%），次要指标是「队伍数 ÷ 队伍总数」。选中某个分级时，两个分母都缩小到该分级。
 
-### Languages
+### 界面语言
 
-The UI ships in Chinese and English. The picker in the top bar remembers the choice; the *Auto* entry clears it and follows the browser again.
+界面提供中文与英文。顶栏的语言选择器会记住选择；*自动* 会清掉记录，重新跟随浏览器。
 
-Without a stored choice the app reads `navigator.languages` in order, matches the base language tag (`zh-CN` and `zh-TW` both map to `zh`), and falls back to **English** when nothing matches. Switching updates `<html lang>`, the document title, toasts, dialogs, and the text and filenames inside exported PNGs.
+没有保存过选择时，应用按顺序读 `navigator.languages`，取基础语言标签（`zh-CN` 与 `zh-TW` 都映射到 `zh`），都不匹配则回落到**英文**。切换语言会同时更新 `<html lang>`、文档标题、提示、对话框，以及导出 PNG 里的文字与文件名。
 
-#### Adding a language
+#### 新增一种语言
 
-1. Copy `src/i18n/en.ts` to `src/i18n/ja.ts` and translate the values (leave the keys alone).
-2. Register it in `src/i18n/index.ts`:
+1. 复制 `src/i18n/en.ts` 为 `src/i18n/ja.ts`，翻译值（键保持不动）。
+2. 在 `src/i18n/index.ts` 注册：
    ```ts
    { code: 'ja', label: '日本語', dict: ja }
    ```
-3. `npm run build:single` (or `npm run dev`).
+3. `npm run build:single`（或 `npm run dev`）。
 
-Conventions:
+约定：
 
-- `zh.ts` is the single source of keys — `MessageKey` is derived from it. Other dictionaries are typed `Record<MessageKey, string>`, so a missing translation is a **compile error**, never a silent fallback.
-- Interpolation uses `{name}`, called as `t('key', { name })`.
-- Plurals use `'singular|plural'`, selected by the `n` argument (or `count`). Chinese has no plural form, so it simply omits the `|`.
-- Separators and punctuation live inside the translations (e.g. `common.listSep` is `、` in Chinese and `, ` in English) instead of being hard-coded in components.
+- `zh.ts` 是键的唯一来源，`MessageKey` 由它推导。其它词典声明为 `Record<MessageKey, string>`，漏翻译会**编译报错**，不会静默回落。
+- 插值写作 `{name}`，调用 `t('key', { name })`。
+- 复数写作 `'单数|复数'`，由 `n` 参数（或 `count`）选择。中文没有复数形态，直接不写 `|`。
+- 分隔符与标点放在翻译里（例如 `common.listSep` 中文为 `、`，英文为 `, `），不要硬编码在组件中。
 
-### Cache and cleanup
+### 缓存与清理
 
-| Data | Stored in | Cleared by |
+| 数据 | 存放位置 | 清除方式 |
 | --- | --- | --- |
-| Lists (uploaded or pasted) | IndexedDB `files` | ✕ on the list chip |
-| Parsed replays (six Pokémon each) | IndexedDB `replays` | *Clear cache* (then refetched) |
-| Per-list results (games / lineups / usage) | IndexedDB `computed` | *Clear cache* |
-| Exported PNGs | IndexedDB `images` | *Clear downloads (N)* |
+| 清单（上传或粘贴） | IndexedDB `files` | 清单胶囊上的 ✕ |
+| 已解析回放（每场 6 只） | IndexedDB `replays` | *清除缓存*（随后重抓） |
+| 单份清单的结果（对局 / 队伍 / 使用率） | IndexedDB `computed` | *清除缓存* |
+| 导出的 PNG | IndexedDB `images` | *清除下载产物 (N)* |
 
-Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, and switching lists loads only that list's replays. Fetches are queued one list at a time so two imports can't overwrite each other.
+同一份清单重新上传会复用同一个 `fileId`，不会产生重复；切换清单只加载该清单的回放。抓取按清单排队，两次导入不会互相覆盖。
 
-## Project layout
+## 项目结构
 
 ```text
 .
-├─ index.html                 # Vite entry (dev only)
+├─ index.html                 # Vite 入口（仅开发用）
 ├─ src/
-│  ├─ main.ts                 # bootstrap
-│  ├─ App.vue                 # state: lists / player / fetching / paging / export
+│  ├─ main.ts                 # 启动
+│  ├─ App.vue                 # 状态：清单 / 玩家 / 抓取 / 分页 / 导出
 │  ├─ style.css
 │  ├─ components/
-│  │  ├─ GamesView.vue        # game cards
-│  │  ├─ TeamsView.vue        # lineup cards with collapsible replay lists
-│  │  ├─ UsageView.vue        # usage bars
+│  │  ├─ GamesView.vue        # 对局卡片
+│  │  ├─ TeamsView.vue        # 队伍卡片，回放列表可折叠
+│  │  ├─ UsageView.vue        # 使用率条形图
 │  │  ├─ Pager.vue
 │  │  ├─ Modal.vue
-│  │  ├─ PickerDialog.vue     # new list / append, with de-duplication preview
-│  │  └─ PlayersDialog.vue    # explicit player names
+│  │  ├─ PickerDialog.vue     # 新建 / 追加，带去重预览
+│  │  ├─ PlayersDialog.vue    # 指定玩家名
+│  │  ├─ ScoutDialog.vue      # 从 fulllifegames.com 取链接
+│  │  └─ TagInput.vue         # 回车提交、✕ 删除的标签输入
 │  ├─ i18n/
-│  │  ├─ index.ts             # locale registry, browser detection, t()
-│  │  ├─ zh.ts                # Chinese — source of truth for keys
-│  │  └─ en.ts                # English
+│  │  ├─ index.ts             # 语言注册、浏览器探测、t()
+│  │  ├─ zh.ts                # 中文 —— 键的唯一来源
+│  │  └─ en.ts                # 英文
 │  └─ lib/
-│     ├─ types.ts             # shared data model (Game / Team / Bucket / Dataset)
-│     ├─ parser.ts            # list parsing (stages + links, de-duplicated)
-│     ├─ replay.ts            # replay fetching, id repair, |player| / |poke| / |switch| parsing
-│     ├─ analyze.ts           # per-tier grouping, lineup dedupe, usage, player resolution
-│     ├─ tier.ts              # tier id / display name from a replay
-│     ├─ names.ts             # player-name normalisation
-│     ├─ render.ts            # canvas rendering for PNG export + sprite lookup
-│     ├─ sprite-map.json      # generated: species key → sprite file (npm run sprites:index)
-│     ├─ scout.ts             # ReplayScouter API client (player + tier + dates → links)
-│     ├─ db.ts                # IndexedDB wrapper (falls back to memory)
-│     └─ palette.ts           # stage colours
-├─ public/sprites/gen5/       # 1,671 icons covering gen 1–9, embedded at build time
+│     ├─ types.ts             # 共享数据模型（Game / Team / Bucket / Dataset）
+│     ├─ parser.ts            # 清单解析（阶段 + 链接，去重）
+│     ├─ replay.ts            # 抓取回放、修正 id、解析 |player| / |poke| / |switch|
+│     ├─ analyze.ts           # 按分级分组、阵容去重、使用率、玩家解析
+│     ├─ tier.ts              # 从回放得到分级 id 与显示名
+│     ├─ names.ts             # 玩家名归一化
+│     ├─ render.ts            # 导出 PNG 的 canvas 渲染 + 图标查找
+│     ├─ sprite-map.json      # 生成物：种类键 → 图标文件（npm run sprites:index）
+│     ├─ scout.ts             # ReplayScouter 客户端（玩家 + 分级 + 日期 → 链接）
+│     ├─ db.ts                # IndexedDB 封装（不可用时降级到内存）
+│     └─ palette.ts           # 阶段配色
+├─ public/sprites/gen5/       # 1,673 张图标，覆盖 Gen 1–9，构建时内联
 ├─ scripts/
-│  ├─ build-standalone.mjs    # vite build → inline JS/CSS/sprites → release/index.html
-│  ├─ gen-sprite-index.mjs    # regenerate src/lib/sprite-map.json
-│  ├─ lib/sprite-index.mjs    # shared sprite-name → key logic
-│  └─ fetch-sprites.py        # refresh public/sprites/gen5 from Showdown
-├─ release/index.html         # committed single-file build — the thing you double-click
-├─ docs/                       # screenshots used by this README
+│  ├─ build-standalone.mjs    # vite build → 内联 JS/CSS/图标 → release/index.html
+│  ├─ gen-sprite-index.mjs    # 重建 src/lib/sprite-map.json
+│  ├─ lib/sprite-index.mjs    # 共用的「图标名 → 键」规则
+│  └─ fetch-sprites.py        # 从 Showdown 刷新 public/sprites/gen5
+├─ release/index.html         # 已提交的单文件构建 —— 双击这个
+├─ docs/                      # 本 README 使用的截图
 ├─ vite.config.ts
 ├─ tsconfig.json
 └─ package.json
 ```
 
-## Implementation notes
+## 实现说明
 
-- `replay.pokemonshowdown.com` serves replay JSON with `Access-Control-Allow-Origin: *`, so the browser can fetch it directly — no proxy, and it also works from `file://` (where the origin is `null`).
-- Some lists contain ids missing a hyphen (`smogtours-gen5ou987231`); the fetcher retries with the hyphen restored (`-987231`) and the cards show the corrected URL.
-- Team reading has two paths:
-  - **Gen 5+** — `|poke|` lines from team preview give the full six, in preview order.
-  - **Gen 1–4** — there is no team preview and therefore no `|poke|` lines, so the six are rebuilt from `|switch|` / `|drag|` lines. Those gens only have a single active slot (`p1a`), so the fallback dedupes by species; a Pokémon that never came out cannot be recovered from the log.
-- Team preview hides unrevealed formes as `Urshifu-*`; the trailing `-*` is stripped so it counts (and renders) as the base species.
-- Sprites are resolved through a generated index (`src/lib/sprite-map.json`) instead of string concatenation, because Showdown's file names are irregular (`mrmime.png`, `urshifu-rapidstrike.png`). The lookup key is "lowercase, accent-folded, alphanumerics only", i.e. `Mr. Mime` and `Mime Jr.` both land correctly. Anything Showdown has no artwork for (a handful of unreleased formes) draws a small placeholder instead of a broken image.
-- Tiers come from the replay JSON (`formatid` / `format`). Records cached by older versions lack those fields, so the tier is derived from the link (`smogtours-gen5ou-995198` → `gen5ou`) until the cache is cleared.
-- The ReplayScouter API is a generated OpenAPI client (`GET/POST /Scout`) with `Access-Control-Allow-Origin: *`, including the preflight, so it works straight from `file://`. It occasionally drops the connection (empty reply), so `scout.ts` retries once after a short delay, gives up after 90 s, and turns a 400 `ProblemDetails` into a readable message. Duplicate ids are expected there — the same battle comes back once per queried player — and are collapsed by `canonId`.
-- Scouting saves list-building only: the response has no battle logs, so the app still calls `replay.pokemonshowdown.com` per link.
-- Chromium may disable IndexedDB for `file://` pages; `db.ts` then degrades to an in-memory cache — everything keeps working, but the cache is gone after closing the tab.
-- The language preference lives in `localStorage` under `showdown-team-stats:locale`; deleting it (or using another browser) restores *Auto*.
+- `replay.pokemonshowdown.com` 的回放 JSON 带 `Access-Control-Allow-Origin: *`，浏览器可以直接取——不需要代理，从 `file://`（origin 为 `null`）也能用。
+- 有些清单里的 id 少了连字符（`smogtours-gen5ou987231`），抓取时会补上再试一次（`-987231`），卡片显示修正后的链接。
+- 读取队伍有两条路径：
+  - **Gen 5 及以后** — 队伍预览的 `|poke|` 行给出全部 6 只，顺序与预览一致。
+  - **Gen 1–4** — 没有队伍预览，也就没有 `|poke|` 行，改为从 `|switch|` / `|drag|` 行重建。这些世代只有一个上场位（`p1a`），因此按种类去重；全程没上场过的宝可梦无法从日志还原。
+- 队伍预览会把未公开的形态写成 `Urshifu-*`，末尾的 `-*` 会被去掉，按基础种类计数与显示。
+- 图标通过生成好的索引（`src/lib/sprite-map.json`）查找，而不是拼字符串，因为 Showdown 的文件名并不规则（`mrmime.png`、`urshifu-rapidstrike.png`）。查找键是「小写、去重音、只保留字母数字」，所以 `Mr. Mime` 与 `Mime Jr.` 都能对上。Showdown 没有素材的极少数形态会画一个小占位符，而不是裂图。
+- 分级取自回放 JSON 的 `formatid` / `format`；若这两个字段暂时取不到，就从链接推断（`smogtours-gen5ou-995198` → `gen5ou`）。
+- ReplayScouter 是一个生成的 OpenAPI 客户端（`GET/POST /Scout`），带 `Access-Control-Allow-Origin: *`（含预检），可直接从 `file://` 调用。它偶尔会断连（空响应），因此 `scout.ts` 会隔一小段时间重试一次，90 秒后放弃，并把 400 的 `ProblemDetails` 转成可读信息。同一次查询会按玩家重复返回同一场战斗，用 `canonId` 去重。
+- 取链接只省下整理清单这一步：响应里没有战斗日志，应用仍会逐条请求 `replay.pokemonshowdown.com`。
+- 部分浏览器会禁止 `file://` 页面使用 IndexedDB，此时 `db.ts` 降级为内存缓存——功能不受影响，但关闭标签页后缓存不再保留。
+- 语言偏好存在 `localStorage` 的 `showdown-team-stats:locale`，删掉它（或换个浏览器）就回到 *自动*。
 
-## Credits
+## 致谢
 
-Pokémon and Pokémon names are trademarks of Nintendo, Creatures Inc., and GAME FREAK Inc. Sprite images are served by [Pokémon Showdown](https://pokemonshowdown.com/). Replay discovery uses the public API behind [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) by FullLifeGames. This project is an unofficial fan tool, not affiliated with or endorsed by any of them.
+Pokémon 及宝可梦名称是 Nintendo、Creatures Inc. 与 GAME FREAK Inc. 的商标。图标由 [Pokémon Showdown](https://pokemonshowdown.com/) 提供。回放检索使用 FullLifeGames 的 [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) 背后的公开接口。本项目是非官方粉丝工具，与上述各方无隶属或背书关系。
+
+---
+
+[English version →](README.en.md)
