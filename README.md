@@ -2,7 +2,7 @@
 
 Turn a list of **Pokémon Showdown** replay links into a lineup overview and usage statistics — in a single HTML file, with no server, no build step for end users, and no data leaving the browser.
 
-Drop in a `.txt` of replay URLs (one per line, optional stage headers) and the app fetches each replay, reads which six Pokémon the chosen player brought, groups identical lineups together, and renders three visual summaries you can export as PNG. Replays from **any generation (1–9) and any tier** can be mixed in one list: every replay carries its own tier, and the statistics can be split by it.
+Drop in a `.txt` of replay URLs (one per line, optional stage headers) — or let *New from fulllifegames.com* find the links for a player and tier — and the app fetches each replay, reads which six Pokémon the chosen player brought, groups identical lineups together, and renders three visual summaries you can export as PNG. Replays from **any generation (1–9) and any tier** can be mixed in one list: every replay carries its own tier, and the statistics can be split by it.
 
 Everything — fetching, parsing, grouping, counting, rendering — runs client-side in a Web Worker–free main thread, and results are cached in IndexedDB.
 
@@ -52,12 +52,13 @@ The root `index.html` is the Vite entry point only: it points at `/src/main.ts`,
 
 ### Creating a list
 
-Two ways in, and both can be extended later:
+Three ways in, and all can be extended later:
 
 | Method | How |
 | --- | --- |
 | **Upload file** | Drag a `.txt` onto the window, or click *Upload list*. |
 | **Paste links** | Click *New from links*, type a list name, paste URLs. |
+| **Pull from fulllifegames.com** | Click *New from fulllifegames.com*, give player + tier (+ optional dates) and let [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) find the links. |
 
 ```text
 Mastermind
@@ -69,6 +70,25 @@ A line that is not a URL is treated as a stage header and used for grouping and 
 
 **Appending** works for both kinds of lists: *Append links* accepts pasted URLs or a file, previews what will be added, and silently skips anything already in the list ("N new / M duplicates ignored").
 
+### Pulling the list from fulllifegames.com
+
+<p align="center">
+  <img src="docs/screenshot-scout.png" alt="Scouter dialog" width="620"><br>
+  <em>Player + tier + optional dates in, links out</em>
+</p>
+
+*New from fulllifegames.com* / *Add from fulllifegames.com* ask for player names, tier ids and an optional date range, then query the public **ReplayScouter** API (`replayscouter.api.fulllifegames.com/Scout`) and drop the resulting links in as a new stage. Nothing else changes: the logs are still fetched one by one from Showdown, and everything is computed locally.
+
+Both lists are **tag inputs**: type a value and press <kbd>Enter</kbd> to commit it, ✕ to remove it. No separators to remember, and a name that happens to contain a comma stays intact.
+
+- **Player** takes any number of accounts; each is queried separately and the results are merged, which is how alt accounts end up in one list.
+- **Tier** is the format id, i.e. the `gen5ou` part of a replay URL. A datalist suggests `gen1ou … gen9doublesou`, several tiers can be stacked (they are OR-ed in one request), and any id you type is accepted.
+- **Dates** filter on replay upload time and are optional; the *Last 30 / 90 days* / *Any time* buttons just fill the two fields.
+- **Keep** caps how many links are imported (200 / 500 / all). Results are sorted newest first, so truncation drops the oldest games, not random ones.
+- The stage is named `<tier name> · <from>~<to>`, so importing the same tier twice with different windows stays readable.
+
+One limitation is worth knowing: the API returns **links only, never logs** — it saves you from collecting a list, not from fetching replays.
+
 ### Which player is "you"
 
 The target player is resolved in three steps, and the chip in the toolbar shows which one is in effect:
@@ -77,7 +97,7 @@ The target player is resolved in three steps, and the chip in the toolbar shows 
 2. Otherwise the **list name** — e.g. `Raiza.txt` → `Raiza`.
 3. Otherwise the **most frequent player** across the fetched replays.
 
-Matching is case-insensitive and ignores spaces and non-ASCII characters (full-width letters are NFKC-folded first), so `Raiza`, `raiza`, `R A I Z A` and `Ｒａｉｚａ` are the same person. Names can be separated by newlines, commas, or ideographic commas.
+Matching is case-insensitive and ignores spaces and non-ASCII characters (full-width letters are NFKC-folded first), so `Raiza`, `raiza`, `R A I Z A` and `Ｒａｉｚａ` are the same person. Names are added one per <kbd>Enter</kbd> in the player dialog.
 
 If none of the given names match anything, the app says so and offers a one-click fallback to the list name. The toolbar dropdown switches to any other player found in the replays.
 
@@ -169,6 +189,7 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 │     ├─ names.ts             # player-name normalisation
 │     ├─ render.ts            # canvas rendering for PNG export + sprite lookup
 │     ├─ sprite-map.json      # generated: species key → sprite file (npm run sprites:index)
+│     ├─ scout.ts             # ReplayScouter API client (player + tier + dates → links)
 │     ├─ db.ts                # IndexedDB wrapper (falls back to memory)
 │     └─ palette.ts           # stage colours
 ├─ public/sprites/gen5/       # 1,671 icons covering gen 1–9, embedded at build time
@@ -194,9 +215,11 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 - Team preview hides unrevealed formes as `Urshifu-*`; the trailing `-*` is stripped so it counts (and renders) as the base species.
 - Sprites are resolved through a generated index (`src/lib/sprite-map.json`) instead of string concatenation, because Showdown's file names are irregular (`mrmime.png`, `urshifu-rapidstrike.png`). The lookup key is "lowercase, accent-folded, alphanumerics only", i.e. `Mr. Mime` and `Mime Jr.` both land correctly. Anything Showdown has no artwork for (a handful of unreleased formes) draws a small placeholder instead of a broken image.
 - Tiers come from the replay JSON (`formatid` / `format`). Records cached by older versions lack those fields, so the tier is derived from the link (`smogtours-gen5ou-995198` → `gen5ou`) until the cache is cleared.
+- The ReplayScouter API is a generated OpenAPI client (`GET/POST /Scout`) with `Access-Control-Allow-Origin: *`, including the preflight, so it works straight from `file://`. It occasionally drops the connection (empty reply), so `scout.ts` retries once after a short delay, gives up after 90 s, and turns a 400 `ProblemDetails` into a readable message. Duplicate ids are expected there — the same battle comes back once per queried player — and are collapsed by `canonId`.
+- Scouting saves list-building only: the response has no battle logs, so the app still calls `replay.pokemonshowdown.com` per link.
 - Chromium may disable IndexedDB for `file://` pages; `db.ts` then degrades to an in-memory cache — everything keeps working, but the cache is gone after closing the tab.
 - The language preference lives in `localStorage` under `showdown-team-stats:locale`; deleting it (or using another browser) restores *Auto*.
 
 ## Credits
 
-Pokémon and Pokémon names are trademarks of Nintendo, Creatures Inc., and GAME FREAK Inc. Sprite images are served by [Pokémon Showdown](https://pokemonshowdown.com/). This project is an unofficial fan tool, not affiliated with or endorsed by any of them.
+Pokémon and Pokémon names are trademarks of Nintendo, Creatures Inc., and GAME FREAK Inc. Sprite images are served by [Pokémon Showdown](https://pokemonshowdown.com/). Replay discovery uses the public API behind [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) by FullLifeGames. This project is an unofficial fan tool, not affiliated with or endorsed by any of them.

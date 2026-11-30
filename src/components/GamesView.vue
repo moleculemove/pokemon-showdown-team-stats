@@ -37,7 +37,7 @@ defineProps<{ games: Game[]; startIndex: number; phaseOrder: string[] }>()
       <div class="card-foot">
         <a :href="replayUrl(g.linkId)" target="_blank" rel="noreferrer">{{ shortId(g.linkId) }}</a>
         <span class="grow" />
-        <span>{{ g.phase }}</span>
+        <span class="phase">{{ g.phase }}</span>
       </div>
     </article>
   </div>

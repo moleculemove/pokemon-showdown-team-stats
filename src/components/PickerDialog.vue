@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Modal from './Modal.vue'
+import TagInput from './TagInput.vue'
 import { canonId, parseList } from '../lib/parser'
-import { splitNames, uniqueNames } from '../lib/names'
 import { t } from '../i18n'
 import type { PhaseRec } from '../lib/types'
 
@@ -20,7 +20,7 @@ const emit = defineEmits<{
 }>()
 
 const text = ref('')
-const playerText = ref('')
+const players = ref<string[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
 
 const parsed = computed(() => parseList(text.value))
@@ -43,14 +43,13 @@ const fresh = computed(() => {
 })
 
 const duplicate = computed(() => total.value - fresh.value)
-const players = computed(() => uniqueNames(splitNames(playerText.value)))
 const canSubmit = computed(() =>
   props.mode === 'create' ? players.value.length > 0 && fresh.value > 0 : fresh.value > 0
 )
 
 function submit() {
   if (!canSubmit.value) return
-  emit('submit', { players: players.value, phases: parsed.value.map((p) => ({ ...p, links: p.links.slice() })) })
+  emit('submit', { players: [...players.value], phases: parsed.value.map((p) => ({ ...p, links: p.links.slice() })) })
 }
 
 async function loadFile(list: FileList | null) {
@@ -61,8 +60,8 @@ async function loadFile(list: FileList | null) {
 }
 
 function addSuggestion(name: string) {
-  const have = splitNames(playerText.value)
-  playerText.value = [...have, name].join(t('common.listSep'))
+  if (players.value.some((n) => n.toLowerCase() === name.toLowerCase())) return
+  players.value = [...players.value, name]
 }
 </script>
 
@@ -75,7 +74,7 @@ function addSuggestion(name: string) {
   >
     <label v-if="mode === 'create'" class="field">
       <span class="label">{{ t('picker.playerLabel') }}</span>
-      <input v-model="playerText" type="text" :placeholder="t('picker.playerPlaceholder')" />
+      <TagInput v-model="players" />
       <span class="hint">{{ t('picker.playerHint') }}</span>
       <span v-if="suggestions?.length" class="suggest">
         <button v-for="s in suggestions.slice(0, 6)" :key="s" class="mini" @click="addSuggestion(s)">

@@ -13,6 +13,7 @@ import UsageView from './components/UsageView.vue'
 import Pager from './components/Pager.vue'
 import PickerDialog from './components/PickerDialog.vue'
 import PlayersDialog from './components/PlayersDialog.vue'
+import ScoutDialog from './components/ScoutDialog.vue'
 
 const PER_GAMES = 50
 const PER_TEAMS = 12
@@ -33,7 +34,7 @@ const tab = ref<'games' | 'teams' | 'usage'>('games')
 const tierId = ref('')
 const page = reactive({ games: 1, teams: 1 })
 const exporting = ref(false)
-const modal = ref<'create' | 'append' | 'players' | null>(null)
+const modal = ref<'create' | 'append' | 'scoutNew' | 'scoutAppend' | 'players' | null>(null)
 
 const phaseOrder = computed(() => [...new Set((dataset.value?.overall.games ?? []).map((g) => g.phase))])
 
@@ -62,6 +63,12 @@ const cachedLinks = computed(() => {
   )
 })
 const existingKeys = computed(() => (current.value ? [...linkKeys(current.value.phases)] : []))
+
+/** 侦察站弹窗的预填值：当前清单已指定的玩家、已经出现过的分级 */
+const scoutPlayers = computed(() =>
+  current.value?.players?.length ? current.value.players : dataset.value?.player ? [dataset.value.player] : []
+)
+const scoutTiers = computed(() => dataset.value?.tiers.map((b) => b.id) ?? [])
 
 const gamePages = computed(() => Math.max(1, Math.ceil((bucket.value?.totalGames ?? 0) / PER_GAMES)))
 const teamPages = computed(() => Math.max(1, Math.ceil((bucket.value?.totalTeams ?? 0) / PER_TEAMS)))
@@ -175,10 +182,11 @@ async function createList(payload: { players: string[]; phases: PhaseRec[] }) {
     phases: payload.phases,
     createdAt: now,
     updatedAt: now,
-    players: payload.players,
+    players: [...payload.players],
     source: 'manual'
   }
-  await db.put('files', rec)
+  // vue 的响应式数组无法结构化克隆，存快照
+  await db.put('files', JSON.parse(JSON.stringify(rec)))
   modal.value = null
   await loadFiles()
   await selectFile(rec.id)
@@ -414,6 +422,7 @@ onMounted(loadFiles)
           </select>
         </label>
         <button class="ghost" @click="modal = 'create'">{{ t('app.pasteNew') }}</button>
+        <button class="ghost" @click="modal = 'scoutNew'">{{ t('app.scoutNew') }}</button>
         <button class="primary" @click="pickFiles">{{ t('app.upload') }}</button>
         <input ref="fileInput" type="file" accept=".txt,.csv,text/plain" multiple hidden @change="onInputChange" />
       </div>
@@ -446,6 +455,7 @@ onMounted(loadFiles)
           <p class="dz-actions">
             <button class="primary" @click.stop="pickFiles">{{ t('app.upload') }}</button>
             <button class="ghost" @click.stop="modal = 'create'">{{ t('app.pasteNew') }}</button>
+            <button class="ghost" @click.stop="modal = 'scoutNew'">{{ t('app.scoutNew') }}</button>
           </p>
         </div>
       </div>
@@ -501,6 +511,7 @@ onMounted(loadFiles)
               }}
             </button>
             <button class="ghost" @click="modal = 'append'">{{ t('app.appendLinks') }}</button>
+            <button class="ghost" @click="modal = 'scoutAppend'">{{ t('app.scoutAppend') }}</button>
             <button class="ghost" @click="clearCache">{{ t('app.clearCache') }}</button>
             <button class="ghost" :disabled="!imageCount" @click="clearArtifacts">
               {{ t('app.clearArtifacts', { n: imageCount }) }}
@@ -610,6 +621,23 @@ onMounted(loadFiles)
       v-if="modal === 'append'"
       mode="append"
       :existing="existingKeys"
+      @close="modal = null"
+      @submit="appendLinks"
+    />
+    <ScoutDialog
+      v-if="modal === 'scoutNew'"
+      mode="create"
+      :default-players="[]"
+      :tier-suggestions="scoutTiers"
+      @close="modal = null"
+      @submit="createList"
+    />
+    <ScoutDialog
+      v-if="modal === 'scoutAppend'"
+      mode="append"
+      :existing="existingKeys"
+      :default-players="scoutPlayers"
+      :tier-suggestions="scoutTiers"
       @close="modal = null"
       @submit="appendLinks"
     />
