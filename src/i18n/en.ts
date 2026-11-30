@@ -1,0 +1,168 @@
+import type { MessageKey } from './zh'
+
+/**
+ * English dictionary.
+ * Missing keys are a compile error (`Record<MessageKey, string>`), so untranslated
+ * strings can't slip through silently. `|` splits singular/plural, picked by `n`.
+ */
+export const en: Record<MessageKey, string> = {
+  /* ---------- document / top bar ---------- */
+  'doc.title': 'Showdown Team Stats · Lineup overview',
+  'app.brandSub': 'Pokémon Showdown replay lineups · Gen 5 OU',
+  'app.langLabel': 'Language',
+  'app.langAuto': 'Following browser language (currently {lang})',
+  'app.langAutoOption': 'Auto (browser)',
+  'app.pasteNew': 'New from links',
+  'app.upload': 'Upload list',
+  'app.chipAssigned': 'custom',
+  'app.chipGames': '{n} game|{n} games',
+  'app.remove': 'Remove',
+
+  /* ---------- empty state ---------- */
+  'app.dropTitle': 'Drop a replay list here, or click to pick a file',
+  'app.dropLine1':
+    'Plain .txt, one link per line. A phase heading line (e.g. Mastermind / Last Chance / Seasonal) starts a new group.',
+  'app.dropLine2':
+    'Everything is fetched and computed locally in your browser; replays come from replay.pokemonshowdown.com.',
+
+  /* ---------- toolbar ---------- */
+  'app.playersLabel': 'Player',
+  'app.playerPending': 'detecting',
+  'app.playerOption': '{name} · {n} game|{name} · {n} games',
+  'app.assign': 'Custom…',
+  'app.srcPlayers': 'custom name',
+  'app.srcFilename': 'from list name',
+  'app.srcAuto': 'auto-detected',
+  'app.srcTitle': 'Player name source: {src}',
+  'app.mergedForms': '{n} spelling merged|{n} spellings merged',
+  'app.mergedTitle': 'Merged spellings: {list}',
+  'app.statReplays': 'replays',
+  'app.statGames': 'games',
+  'app.statTeams': 'teams',
+  'app.statSpecies': 'species',
+  'app.statFailed': '{n} failed',
+  'app.fetchRemaining': 'Fetch {n} remaining',
+  'app.fetchAllCached': 'All replays cached',
+  'app.fetching': '{label} {done}/{total}',
+  'app.fetchLabel': 'Fetching',
+  'app.appendLinks': 'Add links',
+  'app.clearCache': 'Clear cache',
+  'app.clearArtifacts': 'Clear images ({n})',
+  'app.noticeRemaining':
+    '{n} replay not fetched yet — stats cover only the {cached} cached one.|{n} replays not fetched yet — stats cover only the {cached} cached ones.',
+  'app.warnUnmatched': 'The player name "{names}" was not found in these replays.',
+  'app.useListName': 'Match by list name',
+
+  /* ---------- tabs ---------- */
+  'app.tabGames': 'Games',
+  'app.tabTeams': 'Teams',
+  'app.tabUsage': 'Usage',
+  'app.exporting': 'Rendering…',
+  'app.downloadPage': 'Download page as image',
+
+  /* ---------- view headings ---------- */
+  'app.headGames': 'Games',
+  'app.hintGames': 'Up to {n} per page · click a replay ID to open the original',
+  'app.headTeams': 'Teams',
+  'app.hintTeams': 'De-duplicated by the six species · expand to see every replay of a team',
+  'app.headUsage': 'Usage',
+  'app.hintUsage': 'Counted per appearance; repeat appearances count every game',
+  'app.missing': 'Left out of the stats: {list}',
+  'app.fetchingData': 'Fetching replays…',
+  'app.noData': 'No data yet — click "Fetch remaining" above to start.',
+  'app.unnamedList': 'Untitled list',
+
+  /* ---------- toasts / confirms ---------- */
+  'app.toastPickTxt': 'Please choose a .txt list file',
+  'app.toastNoLinks': 'No replay links found in {name}',
+  'app.toastCreated': 'Created "{name}"',
+  'app.toastAllDup': 'Those links are all in the list already',
+  'app.toastAppended': 'Added {n} game|Added {n} games',
+  'app.toastPlayersSet': 'Player set: {names}',
+  'app.toastListNameMode': 'Now matching by list name',
+  'app.confirmRemove': 'Remove this list from the sidebar? (Cached replays are kept.)',
+  'app.confirmClearCache':
+    'Clear the cache? Fetched replays and computed results are deleted, then re-fetched automatically.',
+  'app.toastCacheCleared': 'Cache cleared, re-fetching',
+  'app.confirmClearImages': 'Clear the generated images? (Files already downloaded are not affected.)',
+  'app.toastImagesCleared': 'Generated images cleared',
+  'app.toastImageReady': 'Image generated, download started',
+  'app.toastExportFailed': 'Export failed: {msg}',
+  'app.toastFetchFailed': '{n} replay failed to fetch|{n} replays failed to fetch',
+
+  /* ---------- cards ---------- */
+  'teams.used': '{n} game|{n} games',
+  'teams.hide': 'Hide replays',
+  'teams.show': '{n} replay|{n} replays',
+  'teams.repeat': 'Same lineup reused',
+  'teams.once': 'Seen once',
+  'usage.colPokemon': 'Pokémon',
+  'usage.colRate': 'Usage (appearances / {n} games)',
+  'usage.colTeams': 'Teams',
+  'usage.rowGames': '{g}/{n} games · {pct}',
+  'usage.rowTeams': '{t}/{n} teams',
+
+  /* ---------- dialog: paste links ---------- */
+  'picker.createTitle': 'Create list from pasted links',
+  'picker.createSub': 'No file needed: name the player, paste the replay links, and add more any time.',
+  'picker.appendTitle': 'Add replay links',
+  'picker.appendSub': 'New links are merged into the current list; duplicates are skipped.',
+  'picker.playerLabel': 'Player name',
+  'picker.playerPlaceholder': 'e.g. Raiza; separate multiple aliases with commas',
+  'picker.playerHint':
+    'Matching ignores case, spaces and non-ASCII characters. When filled, only these names are matched; otherwise the list name is used.',
+  'picker.linkLabel': 'Replay links',
+  'picker.fromFile': 'From file',
+  'picker.linkPlaceholder':
+    'One link per line; optional phase heading lines:\nMastermind\nhttps://replay.pokemonshowdown.com/smogtours-gen5ou-995198\nhttps://replay.pokemonshowdown.com/gen5ou-2702166062-...',
+  'picker.summaryParsed': 'Parsed {n} link|Parsed {n} links',
+  'picker.summaryGroups': '{n} group|{n} groups',
+  'picker.summaryFresh': ', {n} new',
+  'picker.summaryDup': ', {n} duplicate ignored|, {n} duplicates ignored',
+  'picker.createBtn': 'Create ({n} game)|Create ({n} games)',
+  'picker.appendBtn': 'Add {n}',
+
+  /* ---------- dialog: player names ---------- */
+  'players.title': 'Player names',
+  'players.sub': "Several names allowed (newline, comma or semicolon) to merge one person's alt accounts",
+  'players.label': 'Player name',
+  'players.placeholder': 'Empty = match by list name "{list}"',
+  'players.hint': 'Matching ignores case, spaces and non-ASCII characters (full-width letters are folded to ASCII).',
+  'players.hintFallback':
+    'When empty, the list name "{list}" is tried first; only if that fails does it fall back to the most frequent player.',
+  'players.candidates': 'Players seen in this list (click to add)',
+  'players.summary': 'Will match {n} name|Will match {n} names',
+  'players.summaryNone': ' (falls back to the list name / auto-detect)',
+  'players.clear': 'Clear',
+  'players.save': 'Save',
+
+  /* ---------- common ---------- */
+  'pager.prev': 'Prev',
+  'pager.next': 'Next',
+  'common.close': 'Close',
+  'common.cancel': 'Cancel',
+  'common.listSep': ', ',
+  'common.games': '{n} game|{n} games',
+  'common.teams': '{n} team|{n} teams',
+  'common.pages': '{pages} page|{pages} pages',
+  'common.species': '{n} species',
+
+  /* ---------- exported images ---------- */
+  'render.gamesTitle': 'Games · page {page} ({n} in total)',
+  'render.gamesSub':
+    'Six Pokémon from the player side preview in each game; the "Txx" badge is the team id after de-duplicating by species.',
+  'render.teamsTitle': 'Teams · page {page} ({n} in total)',
+  'render.teamsSub':
+    'De-duplicated by the six species (gender/level ignored); repeat appearances count as one team, with the count at the top right.',
+  'render.teamsUsed': '{n} game|{n} games',
+  'render.usageTitle': 'Pokémon usage · {n} games',
+  'render.usageSub':
+    'Usage = games with this Pokémon ÷ {n} total games (repeat appearances count every game)',
+  'render.usageTeamsCol': 'Teams',
+  'render.usageValue': '{g}/{n} games · {pct}',
+  'render.usageTeams': '{t}/{n} teams',
+  'render.exportFailed': 'Failed to export the image',
+  'render.fileGames': '{player}_games_p{page}.png',
+  'render.fileTeams': '{player}_teams_p{page}.png',
+  'render.fileUsage': '{player}_usage.png'
+}

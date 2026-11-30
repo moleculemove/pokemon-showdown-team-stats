@@ -1,0 +1,78 @@
+/**
+ * Build the distributable single-file app:  npm run build:single  →  release/index.html
+ *
+ * Three steps:
+ *   1. `vite build` with relative asset paths (output goes to dist/).
+ *   2. Inline every JS / CSS asset into index.html
+ *      (inline module scripts still execute from file://, external ones do not).
+ *   3. Inline the gen5 sprites as base64 into `window.__SPRITES__`.
+ *      Images loaded through relative paths under file:// taint the canvas, so
+ *      `canvas.toBlob()` throws a SecurityError; data URLs do not.
+ */
+import { build } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const root = process.cwd()
+const outDir = path.join(root, 'dist')
+const finalDir = path.join(root, 'release')
+const spriteDir = path.join(root, 'public/sprites/gen5')
+
+await build({
+  root,
+  configFile: false,
+  base: './',
+  plugins: [vue()],
+  build: { outDir, emptyOutDir: true, assetsInlineLimit: 0, cssCodeSplit: false },
+  logLevel: 'warn'
+})
+
+let html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
+
+/* ---------- 1. inline CSS ---------- */
+html = html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (_m, href) => {
+  const file = path.join(outDir, href.replace(/^\.\//, ''))
+  const css = fs.readFileSync(file, 'utf8').replace(/<\/style/gi, '<\\/style')
+  // Replaced through a function: `$&`-style patterns inside the CSS stay literal.
+  return `<style>\n${css}\n</style>`
+})
+
+/* ---------- 2. inline JS ---------- */
+const scriptTags = []
+html = html.replace(/<script([^>]*)src="([^"]+)"([^>]*)><\/script>/g, (m, pre, src, post) => {
+  if (/^https?:/.test(src)) return m
+  scriptTags.push({ pre, src, post })
+  return m
+})
+for (const { src, pre, post } of scriptTags) {
+  const file = path.join(outDir, src.replace(/^\.\//, ''))
+  let js = fs.readFileSync(file, 'utf8')
+  if (js.includes('</script')) js = js.replace(/<\/script/gi, '<\\/script')
+  const attrs = `${pre}${post}`.replace(/\scrossorigin(="[^"]*")?/g, '').trim()
+  html = html.replace(
+    new RegExp(`<script[^>]*src="${src.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*></script>`),
+    () => `<script ${attrs}>\n${js}\n</script>`
+  )
+}
+// Drop module preloads: everything is already inlined.
+html = html.replace(/<link rel="modulepreload"[^>]*>/g, '')
+
+/* ---------- 3. sprites as base64 ---------- */
+const sprites = {}
+for (const f of fs.readdirSync(spriteDir)) {
+  if (!f.endsWith('.png')) continue
+  const b64 = fs.readFileSync(path.join(spriteDir, f)).toString('base64')
+  sprites[f.slice(0, -4)] = `data:image/png;base64,${b64}`
+}
+const spriteScript = `<script>window.__SPRITES__=${JSON.stringify(sprites)}</script>`
+html = html.replace('</body>', `${spriteScript}\n</body>`)
+
+/* ---------- 4. write ---------- */
+fs.mkdirSync(finalDir, { recursive: true })
+const outFile = path.join(finalDir, 'index.html')
+fs.writeFileSync(outFile, html, 'utf8')
+
+const mb = (n) => (n / 1024 / 1024).toFixed(2) + ' MB'
+console.log(`✔ inlined ${Object.keys(sprites).length} sprites`)
+console.log(`✔ single file: ${path.relative(root, outFile)}  ${mb(fs.statSync(outFile).size)}`)

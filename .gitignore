@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+
+# build output (release/index.html is the committed deliverable)
+dist/
+.vite/
+
+# editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+*.local
+*.log

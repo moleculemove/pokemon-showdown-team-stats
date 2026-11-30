@@ -1,0 +1,569 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import * as db from './lib/db'
+import { fileIdFor, linkKeys, mergePhases, parseList } from './lib/parser'
+import { fetchReplay, pool } from './lib/replay'
+import { analyze, playerCandidates, resolveTarget } from './lib/analyze'
+import { downloadBlob, renderGamesPage, renderTeamsPage, renderUsagePage } from './lib/render'
+import type { Dataset, FileRec, PhaseRec, ReplayRecord } from './lib/types'
+import { followBrowserLocale, languages, locale, localeAuto, setLocale, t } from './i18n'
+import GamesView from './components/GamesView.vue'
+import TeamsView from './components/TeamsView.vue'
+import UsageView from './components/UsageView.vue'
+import Pager from './components/Pager.vue'
+import PickerDialog from './components/PickerDialog.vue'
+import PlayersDialog from './components/PlayersDialog.vue'
+
+const PER_GAMES = 50
+const PER_TEAMS = 12
+
+const files = ref<FileRec[]>([])
+const currentId = ref('')
+const replays = ref<Map<string, ReplayRecord>>(new Map())
+const dataset = ref<Dataset | null>(null)
+const candidates = ref<{ name: string; count: number }[]>([])
+const matchSource = ref<'players' | 'filename' | 'auto' | 'none'>('none')
+const unmatched = ref(false)
+const busy = reactive({ active: false, label: '', done: 0, total: 0 })
+const failed = ref<string[]>([])
+const toast = ref('')
+const imageCount = ref(0)
+const tab = ref<'games' | 'teams' | 'usage'>('games')
+const page = reactive({ games: 1, teams: 1 })
+const exporting = ref(false)
+const modal = ref<'create' | 'append' | 'players' | null>(null)
+
+const phaseOrder = computed(() => [...new Set((dataset.value?.games ?? []).map((g) => g.phase))])
+
+const current = computed(() => files.value.find((f) => f.id === currentId.value) ?? null)
+const totalLinks = computed(() => current.value?.phases.reduce((n, p) => n + p.links.length, 0) ?? 0)
+const cachedLinks = computed(() => {
+  if (!current.value) return 0
+  return current.value.phases.reduce((n, p) => n + p.links.filter((id) => replays.value.has(id)).length, 0)
+})
+const existingKeys = computed(() => (current.value ? [...linkKeys(current.value.phases)] : []))
+
+const gamePages = computed(() => Math.max(1, Math.ceil((dataset.value?.games.length ?? 0) / PER_GAMES)))
+const teamPages = computed(() => Math.max(1, Math.ceil((dataset.value?.teams.length ?? 0) / PER_TEAMS)))
+const pagedGames = computed(() => dataset.value?.games.slice((page.games - 1) * PER_GAMES, page.games * PER_GAMES) ?? [])
+const pagedTeams = computed(() => dataset.value?.teams.slice((page.teams - 1) * PER_TEAMS, page.teams * PER_TEAMS) ?? [])
+
+const currentLangLabel = computed(() => languages.value.find((l) => l.code === locale.value)?.label ?? locale.value)
+const langTitle = computed(() =>
+  localeAuto.value ? t('app.langAuto', { lang: currentLangLabel.value }) : t('app.langLabel')
+)
+
+const sourceLabel = computed(() => {
+  if (matchSource.value === 'players') return t('app.srcPlayers')
+  if (matchSource.value === 'filename') return t('app.srcFilename')
+  if (matchSource.value === 'auto') return t('app.srcAuto')
+  return ''
+})
+
+const selectValue = computed(() => {
+  const p = dataset.value?.player ?? ''
+  return candidates.value.some((c) => c.name === p) ? p : ''
+})
+
+function showToast(msg: string) {
+  toast.value = msg
+  setTimeout(() => (toast.value = ''), 2600)
+}
+
+function changeLang(e: Event) {
+  const value = (e.target as HTMLSelectElement).value
+  if (value === '__auto') followBrowserLocale()
+  else setLocale(value)
+}
+
+/* ---------------- 清单一览 ---------------- */
+async function loadFiles() {
+  files.value = (await db.getAll<FileRec>('files')).sort((a, b) => a.createdAt - b.createdAt)
+  imageCount.value = await db.count('images')
+  if (!currentId.value && files.value.length) await selectFile(files.value[0].id)
+}
+
+async function selectFile(id: string) {
+  currentId.value = id
+  page.games = 1
+  page.teams = 1
+  dataset.value = null
+  replays.value = new Map()
+  await loadReplays()
+  if (current.value) await refresh()
+  if (allLinks().some((l) => !replays.value.has(l))) void queueFetch()
+}
+
+async function loadReplays() {
+  const map = new Map<string, ReplayRecord>()
+  for (const link of allLinks()) {
+    const rec = await db.get<ReplayRecord>('replays', link)
+    if (rec) map.set(link, rec)
+  }
+  replays.value = map
+}
+
+function allLinks(): string[] {
+  return current.value?.phases.flatMap((p) => p.links) ?? []
+}
+
+async function saveRecord(rec: FileRec) {
+  await db.put('files', JSON.parse(JSON.stringify(rec)))
+}
+
+/* ---------------- 创建 / 追加 ---------------- */
+async function addFiles(list: FileList | File[]) {
+  const arr = [...list].filter((f) => /\.(txt|text|csv)$/i.test(f.name) || f.type.startsWith('text'))
+  if (!arr.length) {
+    showToast(t('app.toastPickTxt'))
+    return
+  }
+  let last = ''
+  for (const f of arr) {
+    const text = await f.text()
+    const phases = parseList(text)
+    if (!phases.length) {
+      showToast(t('app.toastNoLinks', { name: f.name }))
+      continue
+    }
+    const name = f.name.replace(/\.(txt|csv)$/i, '')
+    const rec: FileRec = {
+      id: fileIdFor(name, phases),
+      name,
+      phases,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      source: 'file'
+    }
+    await db.put('files', rec)
+    last = rec.id
+  }
+  await loadFiles()
+  if (last) {
+    await selectFile(last)
+    await queueFetch()
+  }
+}
+
+async function createList(payload: { players: string[]; phases: PhaseRec[] }) {
+  const name = payload.players[0] ?? t('app.unnamedList')
+  const now = Date.now()
+  const rec: FileRec = {
+    id: fileIdFor(name, payload.phases),
+    name,
+    phases: payload.phases,
+    createdAt: now,
+    updatedAt: now,
+    players: payload.players,
+    source: 'manual'
+  }
+  await db.put('files', rec)
+  modal.value = null
+  await loadFiles()
+  await selectFile(rec.id)
+  await queueFetch()
+  showToast(t('app.toastCreated', { name }))
+}
+
+async function appendLinks(payload: { phases: PhaseRec[] }) {
+  const file = current.value
+  if (!file) return
+  const added = mergePhases(file.phases, payload.phases)
+  modal.value = null
+  if (!added) {
+    showToast(t('app.toastAllDup'))
+    return
+  }
+  file.updatedAt = Date.now()
+  await saveRecord(file)
+  await queueFetch()
+  await refresh()
+  showToast(t('app.toastAppended', { n: added, total: totalLinks.value }))
+}
+
+async function savePlayers(names: string[], closeDialog = true) {
+  const file = current.value
+  if (!file) return
+  file.players = names.length ? names : undefined
+  file.updatedAt = Date.now()
+  await saveRecord(file)
+  if (closeDialog) modal.value = null
+  await refresh()
+  showToast(
+    names.length
+      ? t('app.toastPlayersSet', { names: names.join(t('common.listSep')) })
+      : t('app.toastListNameMode')
+  )
+}
+
+async function choosePlayer(name: string) {
+  if (!name) return
+  await savePlayers([name])
+}
+
+async function removeFile(id: string) {
+  if (!confirm(t('app.confirmRemove'))) return
+  await db.del('files', id)
+  if (currentId.value === id) {
+    currentId.value = ''
+    dataset.value = null
+  }
+  await loadFiles()
+}
+
+/* ---------------- 抓取 + 计算 ---------------- */
+/** 抓取任务串行排队：同时只跑一个，避免两次抓取互相覆盖 */
+let fetchChain: Promise<void> = Promise.resolve()
+
+function queueFetch(): Promise<void> {
+  const next = fetchChain.then(() => fetchMissing()).catch(() => undefined)
+  fetchChain = next
+  return next
+}
+
+async function fetchMissing() {
+  const file = current.value
+  if (!file) return
+  const fileId = file.id
+  const missing = allLinks().filter((id) => !replays.value.has(id))
+  if (!missing.length) return
+  busy.active = true
+  busy.total = missing.length
+  busy.done = 0
+  busy.label = t('app.fetchLabel')
+  const errors: string[] = []
+  await pool(
+    missing,
+    async (id) => {
+      try {
+        const rec = await fetchReplay(id)
+        await db.put('replays', rec)
+        // 抓取过程中可能已经切到别的清单，别把结果塞进当前这个清单里
+        if (currentId.value === fileId) {
+          replays.value.set(id, rec)
+          replays.value = new Map(replays.value)
+        }
+      } catch {
+        errors.push(id)
+      }
+      busy.done++
+    },
+    4
+  )
+  busy.active = false
+  if (currentId.value !== fileId) return
+  failed.value = errors
+  // 有新数据 → 让旧的计算缓存失效
+  await db.clear('computed')
+  await refresh()
+  if (errors.length) showToast(t('app.toastFetchFailed', { n: errors.length }))
+}
+
+async function refresh() {
+  const file = current.value
+  if (!file) {
+    dataset.value = null
+    return
+  }
+  candidates.value = playerCandidates(file, replays.value)
+  const target = resolveTarget(file, replays.value)
+  matchSource.value = target.source
+  unmatched.value = target.unmatched
+  if (!target.keys.length) {
+    dataset.value = null
+    return
+  }
+  const key = `${file.id}::${file.updatedAt ?? 0}::${target.keys.join('+')}`
+  const cached = await db.get<Dataset>('computed', key)
+  if (cached) {
+    dataset.value = cached
+    return
+  }
+  const ds = analyze(file, replays.value, target)
+  dataset.value = ds
+  // 存一份纯数据快照（Vue 的响应式代理无法直接结构化克隆）
+  await db.put('computed', JSON.parse(JSON.stringify(ds)), key)
+}
+
+/* ---------------- 导出 / 清理 ---------------- */
+async function exportPage() {
+  const ds = dataset.value
+  if (!ds) return
+  exporting.value = true
+  try {
+    let blob: Blob
+    let name: string
+    if (tab.value === 'games') {
+      blob = await renderGamesPage(ds, pagedGames.value, (page.games - 1) * PER_GAMES, `${page.games}/${gamePages.value}`, phaseOrder.value)
+      name = t('render.fileGames', { player: ds.player, page: page.games })
+    } else if (tab.value === 'teams') {
+      blob = await renderTeamsPage(ds, pagedTeams.value, `${page.teams}/${teamPages.value}`)
+      name = t('render.fileTeams', { player: ds.player, page: page.teams })
+    } else {
+      blob = await renderUsagePage(ds)
+      name = t('render.fileUsage', { player: ds.player })
+    }
+    const pageNo = tab.value === 'games' ? page.games : tab.value === 'teams' ? page.teams : 1
+    await db.put('images', {
+      key: `${currentId.value}|${tab.value}|${pageNo}`,
+      name,
+      blob,
+      createdAt: Date.now()
+    })
+    imageCount.value = await db.count('images')
+    downloadBlob(blob, name)
+    showToast(t('app.toastImageReady'))
+  } catch (e) {
+    showToast(t('app.toastExportFailed', { msg: e instanceof Error ? e.message : String(e) }))
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function clearCache() {
+  if (!confirm(t('app.confirmClearCache'))) return
+  await db.clearComputation()
+  replays.value = new Map()
+  dataset.value = null
+  await queueFetch()
+  showToast(t('app.toastCacheCleared'))
+}
+
+async function clearArtifacts() {
+  if (!confirm(t('app.confirmClearImages'))) return
+  await db.clearImages()
+  imageCount.value = 0
+  showToast(t('app.toastImagesCleared'))
+}
+
+/* ---------------- 交互 ---------------- */
+const fileInput = ref<HTMLInputElement | null>(null)
+function pickFiles() {
+  fileInput.value?.click()
+}
+async function onInputChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  if (input.files) await addFiles(input.files)
+  input.value = ''
+}
+async function onDrop(e: DragEvent) {
+  if (e.dataTransfer?.files?.length) await addFiles(e.dataTransfer.files)
+}
+
+watch(tab, () => {
+  if (tab.value === 'games') page.games = Math.min(page.games, gamePages.value)
+  if (tab.value === 'teams') page.teams = Math.min(page.teams, teamPages.value)
+})
+watch(gamePages, (n) => (page.games = Math.min(page.games, n)))
+watch(teamPages, (n) => (page.teams = Math.min(page.teams, n)))
+
+onMounted(loadFiles)
+</script>
+
+<template>
+  <div class="app" @dragover.prevent @drop.prevent="onDrop">
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <div class="brand"><b>Showdown Team Stats</b><span>{{ t('app.brandSub') }}</span></div>
+        <span class="spacer" />
+        <label class="lang" :title="langTitle">
+          <select :value="locale" @change="changeLang">
+            <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.label }}</option>
+            <option value="__auto">{{ t('app.langAutoOption') }}</option>
+          </select>
+        </label>
+        <button class="ghost" @click="modal = 'create'">{{ t('app.pasteNew') }}</button>
+        <button class="primary" @click="pickFiles">{{ t('app.upload') }}</button>
+        <input ref="fileInput" type="file" accept=".txt,.csv,text/plain" multiple hidden @change="onInputChange" />
+      </div>
+      <div class="shell">
+        <div v-if="files.length" class="filechips">
+          <button
+            v-for="f in files"
+            :key="f.id"
+            class="chip"
+            :class="{ active: f.id === currentId }"
+            @click="selectFile(f.id)"
+          >
+            <span>{{ f.name }}</span>
+            <span v-if="f.players?.length" class="mini-tag">{{ t('app.chipAssigned') }}</span>
+            <span class="num">{{ t('app.chipGames', { n: f.phases.reduce((n, p) => n + p.links.length, 0) }) }}</span>
+            <span class="x" :title="t('app.remove')" @click.stop="removeFile(f.id)">✕</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell content">
+      <div v-if="!current" class="panel empty">
+        <div class="dropzone" @click="pickFiles">
+          <h3>{{ t('app.dropTitle') }}</h3>
+          <p>
+            {{ t('app.dropLine1') }}<br />
+            {{ t('app.dropLine2') }}
+          </p>
+          <p class="dz-actions">
+            <button class="primary" @click.stop="pickFiles">{{ t('app.upload') }}</button>
+            <button class="ghost" @click.stop="modal = 'create'">{{ t('app.pasteNew') }}</button>
+          </p>
+        </div>
+      </div>
+
+      <template v-else>
+        <section class="panel toolbar" style="margin-bottom: 14px">
+          <div class="tb-row">
+            <label class="meta" style="align-items: center; display: flex; gap: 8px">
+              {{ t('app.playersLabel') }}
+              <select :value="selectValue" :disabled="!candidates.length" @change="choosePlayer(($event.target as HTMLSelectElement).value)">
+                <option v-if="!selectValue" value="" disabled>{{ dataset?.player || t('app.playerPending') }}</option>
+                <option v-for="c in candidates" :key="c.name" :value="c.name">
+                  {{ t('app.playerOption', { name: c.name, n: c.count }) }}
+                </option>
+              </select>
+              <button class="mini" @click="modal = 'players'">{{ t('app.assign') }}</button>
+            </label>
+
+            <span v-if="sourceLabel" class="src-tag" :title="t('app.srcTitle', { src: sourceLabel })">{{ sourceLabel }}</span>
+            <span
+              v-if="dataset && dataset.aliases.length > 1"
+              class="src-tag"
+              :title="t('app.mergedTitle', { list: dataset.aliases.join(t('common.listSep')) })"
+            >
+              {{ t('app.mergedForms', { n: dataset.aliases.length }) }}
+            </span>
+
+            <span class="grow" />
+
+            <div class="meta">
+              <span>{{ t('app.statReplays') }} <b>{{ cachedLinks }}/{{ totalLinks }}</b></span>
+              <span v-if="dataset">{{ t('app.statGames') }} <b>{{ dataset.totalGames }}</b></span>
+              <span v-if="dataset">{{ t('app.statTeams') }} <b>{{ dataset.totalTeams }}</b></span>
+              <span v-if="dataset">{{ t('app.statSpecies') }} <b>{{ dataset.usage.length }}</b></span>
+              <span v-if="failed.length" style="color: #c4762c">{{ t('app.statFailed', { n: failed.length }) }}</span>
+            </div>
+          </div>
+
+          <div class="tb-row">
+            <span class="grow" />
+            <button
+              :class="{ primary: !busy.active && cachedLinks < totalLinks }"
+              :disabled="busy.active || !current || cachedLinks === totalLinks"
+              @click="queueFetch"
+            >
+              {{
+                busy.active
+                  ? t('app.fetching', { label: busy.label, done: busy.done, total: busy.total })
+                  : cachedLinks < totalLinks
+                    ? t('app.fetchRemaining', { n: totalLinks - cachedLinks })
+                    : t('app.fetchAllCached')
+              }}
+            </button>
+            <button class="ghost" @click="modal = 'append'">{{ t('app.appendLinks') }}</button>
+            <button class="ghost" @click="clearCache">{{ t('app.clearCache') }}</button>
+            <button class="ghost" :disabled="!imageCount" @click="clearArtifacts">
+              {{ t('app.clearArtifacts', { n: imageCount }) }}
+            </button>
+          </div>
+        </section>
+
+        <div class="progress" v-if="busy.active" style="margin: -8px 0 12px">
+          <i :style="{ width: (busy.total ? (busy.done / busy.total) * 100 : 0) + '%' }" />
+        </div>
+
+        <p v-if="cachedLinks < totalLinks && !busy.active" class="notice">
+          {{ t('app.noticeRemaining', { n: totalLinks - cachedLinks, cached: cachedLinks }) }}
+        </p>
+
+        <p v-if="unmatched && !busy.active && cachedLinks === totalLinks" class="notice warn">
+          {{ t('app.warnUnmatched', { names: (current?.players ?? []).join(t('common.listSep')) }) }}
+          <button class="mini" style="margin-left: 6px" @click="savePlayers([])">{{ t('app.useListName') }}</button>
+        </p>
+
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px">
+          <div class="tabs">
+            <button class="tab" :class="{ active: tab === 'games' }" @click="tab = 'games'">{{ t('app.tabGames') }}</button>
+            <button class="tab" :class="{ active: tab === 'teams' }" @click="tab = 'teams'">{{ t('app.tabTeams') }}</button>
+            <button class="tab" :class="{ active: tab === 'usage' }" @click="tab = 'usage'">{{ t('app.tabUsage') }}</button>
+          </div>
+          <span class="grow" style="flex: 1" />
+          <button class="primary" :disabled="!dataset || exporting" @click="exportPage">
+            {{ exporting ? t('app.exporting') : t('app.downloadPage') }}
+          </button>
+        </div>
+
+        <template v-if="dataset && dataset.totalGames">
+          <div v-if="tab === 'games'">
+            <div class="viewhead">
+              <h2>{{ t('app.headGames') }}</h2>
+              <span class="hint">{{ t('app.hintGames', { n: PER_GAMES }) }}</span>
+              <span class="grow" />
+              <span class="hint">
+                {{ t('common.games', { n: dataset.totalGames }) }} / {{ t('common.pages', { pages: gamePages }) }}
+              </span>
+            </div>
+            <GamesView :games="pagedGames" :start-index="(page.games - 1) * PER_GAMES" :phase-order="phaseOrder" />
+            <Pager v-model:page="page.games" :pages="gamePages" />
+          </div>
+
+          <div v-else-if="tab === 'teams'">
+            <div class="viewhead">
+              <h2>{{ t('app.headTeams') }}</h2>
+              <span class="hint">{{ t('app.hintTeams') }}</span>
+              <span class="grow" />
+              <span class="hint">
+                {{ t('common.teams', { n: dataset.totalTeams }) }} / {{ t('common.pages', { pages: teamPages }) }}
+              </span>
+            </div>
+            <TeamsView :teams="pagedTeams" :games="dataset.games" />
+            <Pager v-model:page="page.teams" :pages="teamPages" />
+          </div>
+
+          <div v-else>
+            <div class="viewhead">
+              <h2>{{ t('app.headUsage') }}</h2>
+              <span class="hint">{{ t('app.hintUsage') }}</span>
+              <span class="grow" />
+              <span class="hint">
+                {{ t('common.species', { n: dataset.usage.length }) }} · {{ t('common.games', { n: dataset.totalGames }) }}
+              </span>
+            </div>
+            <UsageView :dataset="dataset" />
+          </div>
+
+          <p v-if="dataset.missing.length" class="hint" style="margin-top: 14px">
+            {{ t('app.missing', { list: dataset.missing.join(t('common.listSep')) }) }}
+          </p>
+        </template>
+
+        <div v-else class="panel empty">
+          {{ busy.active ? t('app.fetchingData') : t('app.noData') }}
+        </div>
+      </template>
+    </main>
+
+    <PickerDialog
+      v-if="modal === 'create'"
+      mode="create"
+      :suggestions="candidates.map((c) => c.name)"
+      @close="modal = null"
+      @submit="createList"
+    />
+    <PickerDialog
+      v-if="modal === 'append'"
+      mode="append"
+      :existing="existingKeys"
+      @close="modal = null"
+      @submit="appendLinks"
+    />
+    <PlayersDialog
+      v-if="modal === 'players' && current"
+      :players="current.players ?? []"
+      :list-name="current.name"
+      :candidates="candidates"
+      @close="modal = null"
+      @save="(names) => savePlayers(names)"
+    />
+
+    <div v-if="toast" class="toast">{{ toast }}</div>
+  </div>
+</template>
