@@ -160,6 +160,8 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 | 单份清单的结果（对局 / 队伍 / 使用率） | IndexedDB `computed` | *清除缓存* |
 | 导出的 PNG | IndexedDB `images` | *清除下载产物 (N)* |
 
+点掉清单胶囊只会删除这份清单本身，**已抓取的回放与计算结果仍然留在缓存里**。没有选中任何清单时（首页）会列出「历史查询」：可以一键恢复清单，或只清掉它独占的回放缓存；顶栏的 *历史 N* 胶囊随时能回到这个页面。「全部清除」会把回放、计算结果与历史记录一起删掉，仍被其它清单使用的回放不会被误删。
+
 同一份清单重新上传会复用同一个 `fileId`，不会产生重复；切换清单只加载该清单的回放。抓取按清单排队，两次导入不会互相覆盖。
 
 ## 项目结构
@@ -225,6 +227,12 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 - 取链接只省下整理清单这一步：响应里没有战斗日志，应用仍会逐条请求 `replay.pokemonshowdown.com`。
 - 部分浏览器会禁止 `file://` 页面使用 IndexedDB，此时 `db.ts` 降级为内存缓存——功能不受影响，但关闭标签页后缓存不再保留。
 - 语言偏好存在 `localStorage` 的 `showdown-team-stats:locale`，删掉它（或换个浏览器）就回到 *自动*。
+
+## AI 使用声明
+
+本项目的代码、文档与界面文案在 AI 编程助手（WorkBuddy）辅助下完成，功能设计与结果经人工核验；数据取自第三方公开接口，请自行判断是否适用于你的用途。
+
+**AI disclosure** — This project's code, documentation and UI copy were produced with the help of an AI coding assistant (WorkBuddy); features and results were reviewed by a human. Data comes from third-party public APIs — judge for yourself whether it fits your use.
 
 ## 致谢
 

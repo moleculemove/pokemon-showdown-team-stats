@@ -137,6 +137,57 @@ export async function clear(store: StoreName): Promise<void> {
   })
 }
 
+/** 取某分区的全部 [key, value]：meta / computed 的 key 是外部传入的，需要连 key 一起读 */
+export async function entries<T>(store: StoreName): Promise<[IDBValidKey, T][]> {
+  const db = await openDB()
+  if (!db) {
+    fallback = true
+    return [...mem(store).entries()] as [IDBValidKey, T][]
+  }
+  return new Promise((resolve, reject) => {
+    const req = tx(db, store, 'readonly').openCursor()
+    const out: [IDBValidKey, T][] = []
+    req.onsuccess = () => {
+      const cur = req.result
+      if (!cur) return resolve(out)
+      out.push([cur.key, cur.value as T])
+      cur.continue()
+    }
+    req.onerror = () => reject(req.error)
+  })
+}
+
+/** 按 key 前缀删除（computed 的 key 形如 ds3::<清单 id>::…） */
+export async function delByPrefix(store: StoreName, prefix: string): Promise<number> {
+  const db = await openDB()
+  if (!db) {
+    fallback = true
+    let n = 0
+    for (const k of [...mem(store).keys()]) {
+      if (String(k).startsWith(prefix)) {
+        mem(store).delete(k)
+        n++
+      }
+    }
+    return n
+  }
+  return new Promise((resolve, reject) => {
+    const os = tx(db, store, 'readwrite')
+    const req = os.openCursor()
+    let n = 0
+    req.onsuccess = () => {
+      const cur = req.result
+      if (!cur) return resolve(n)
+      if (String(cur.key).startsWith(prefix)) {
+        cur.delete()
+        n++
+      }
+      cur.continue()
+    }
+    req.onerror = () => reject(req.error)
+  })
+}
+
 export async function count(store: StoreName): Promise<number> {
   const db = await openDB()
   if (!db) {

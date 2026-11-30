@@ -160,6 +160,8 @@ Conventions:
 | Per-list results (games / teams / usage) | IndexedDB `computed` | *Clear cache* |
 | Exported PNGs | IndexedDB `images` | *Clear downloads (N)* |
 
+Removing a list chip deletes only the list itself — **its fetched replays and computed results stay cached**. With no list selected (the landing page) the *Past queries* panel appears: restore a list, or clear just the replays it owns, and the *History (N)* chip in the top bar brings you back there at any time. *Clear all* deletes replays, computed results and history together; replays still used by another list are never removed.
+
 Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, and switching lists loads only that list's replays. Fetches are queued one list at a time so two imports can't overwrite each other.
 
 ## Project layout
@@ -225,6 +227,12 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 - Scouting saves list-building only: the response has no battle logs, so the app still calls `replay.pokemonshowdown.com` per link.
 - Chromium may disable IndexedDB for `file://` pages; `db.ts` then degrades to an in-memory cache — everything keeps working, but the cache is gone after closing the tab.
 - The language preference lives in `localStorage` under `showdown-team-stats:locale`; deleting it (or using another browser) restores *Auto*.
+
+## AI disclosure
+
+This project's code, documentation and UI copy were produced with the help of an AI coding assistant (WorkBuddy); features and results were reviewed by a human. Data comes from third-party public APIs — judge for yourself whether it fits your use.
+
+**AI 使用声明** — 本项目的代码、文档与界面文案在 AI 编程助手（WorkBuddy）辅助下完成，功能设计与结果经人工核验；数据取自第三方公开接口，请自行判断是否适用于你的用途。
 
 ## Credits
 

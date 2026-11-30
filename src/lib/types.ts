@@ -46,6 +46,24 @@ export interface FileRec {
   source?: 'file' | 'manual'
 }
 
+/**
+ * 已移除清单的存档：清单本身从列表里拿掉了，但它抓过的回放还在缓存里，
+ * 记下这些链接，才能在首页显示历史并按需清掉这些缓存。
+ */
+export interface HistoryRec {
+  /** 原清单 id（恢复时沿用，抓取缓存可以直接命中） */
+  id: string
+  name: string
+  phases: PhaseRec[]
+  players?: string[]
+  source?: FileRec['source']
+  /** 建立时间（原清单的） */
+  createdAt: number
+  removedAt: number
+  /** 移除时的链接数，省得每次展开 phases 去数 */
+  count: number
+}
+
 export interface Game {
   id: string
   /** 打开回放时用这个 id（已修正过的真实链接） */

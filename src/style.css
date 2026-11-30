@@ -80,6 +80,8 @@ select {
 .chip .num { font-size: 11px; opacity: .75; }
 .chip .x { opacity: .55; padding: 0 2px; border-radius: 4px; }
 .chip .x:hover { opacity: 1; background: rgba(0,0,0,.08); }
+.chip.hist { border-style: dashed; color: var(--sub); }
+.chip.hist { border-style: dashed; color: var(--sub); }
 
 .panel {
   background: var(--panel);
@@ -210,6 +212,7 @@ select {
 .pager button.on { background: var(--accent-soft); border-color: #c9d6ee; color: var(--accent); font-weight: 700; }
 
 /* ---------- 上传区 / 空状态 ---------- */
+.empty-wrap { display: grid; gap: 14px; }
 .empty { padding: 54px 24px; text-align: center; color: var(--sub); }
 .dropzone {
   border: 1.5px dashed #ccd5e4; border-radius: 14px; padding: 34px 24px;
@@ -218,6 +221,13 @@ select {
 .dropzone:hover { border-color: var(--accent); }
 .dropzone h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
 .dropzone p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+/* ---------- 页脚 ---------- */
+.foot { padding: 0 0 34px; }
+.ai-note { border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 11.5px; }
+.ai-note p { margin: 0 0 5px; line-height: 1.65; }
+.ai-note p:last-child { margin-bottom: 0; }
+.ai-note b { color: var(--sub); font-weight: 600; }
 
 .toast {
   position: fixed; right: 24px; bottom: 24px; z-index: 50;
@@ -249,6 +259,19 @@ select {
 .chip:not(.active) .mini-tag { background: var(--accent-soft); border-color: #dbe4f5; color: var(--accent); }
 .notice.warn { color: #8a3b17; background: #fdf0ea; border-color: #f2d3c4; }
 .dz-actions { margin-top: 18px !important; display: flex; gap: 10px; justify-content: center; }
+
+/* ---------- 首页：历史查询 ---------- */
+.history { padding: 16px 20px 14px; }
+.hist-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.hist-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.hist-head .hint { font-size: 12px; color: var(--muted); }
+.hist-head .grow, .hist-list .grow { flex: 1; }
+.hist-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 0; }
+.hist-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.hist-list li:first-child { border-top: none; }
+.hist-name { font-size: 13px; font-weight: 600; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-meta { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hist-foot { margin: 10px 0 0; font-size: 11.5px; color: var(--muted); }
 
 /* ---------- 弹窗 ---------- */
 .mask {

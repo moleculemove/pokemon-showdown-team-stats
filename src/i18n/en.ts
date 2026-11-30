@@ -17,6 +17,7 @@ export const en: Record<MessageKey, string> = {
   'app.chipAssigned': 'custom',
   'app.chipGames': '{n} game|{n} games',
   'app.remove': 'Remove',
+  'app.historyEntry': 'History ({n})',
 
   /* ---------- empty state ---------- */
   'app.dropTitle': 'Drop a replay list here, or click to pick a file',
@@ -180,6 +181,22 @@ export const en: Record<MessageKey, string> = {
   'players.summaryNone': ' (falls back to the list name / auto-detect)',
   'players.clear': 'Clear',
   'players.save': 'Save',
+
+  /* ---------- landing page: past queries ---------- */
+  'hist.title': 'Past queries',
+  'hist.sub': 'Removing a list keeps its fetched replays; restore it or clear the cache here',
+  'hist.removedAt': 'removed {date}',
+  'hist.restore': 'Restore',
+  'hist.clear': 'Clear cache',
+  'hist.clearAll': 'Clear all',
+  'hist.cachedFoot': '{n} replay is still cached in this browser|{n} replays are still cached in this browser',
+  'hist.onlyCache': 'No past queries, but {n} replay is still cached in this browser|No past queries, but {n} replays are still cached in this browser',
+  'hist.confirmClear': 'Clear the cached replays of "{name}"? Replays also used by another list are kept.',
+  'hist.toastCleared': 'Cache of "{name}" cleared',
+  'hist.toastRestored': 'Restored "{name}"',
+  'hist.confirmClearAll':
+    'Clear all caches? Fetched replays, computed results and the history list are deleted; saved lists will need a re-fetch.',
+  'hist.toastAllCleared': 'All caches cleared',
 
   /* ---------- common ---------- */
   'pager.prev': 'Prev',

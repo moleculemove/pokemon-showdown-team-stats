@@ -5,7 +5,7 @@ import { fileIdFor, linkKeys, mergePhases, parseList } from './lib/parser'
 import { CACHE_VERSION, fetchReplay, pool } from './lib/replay'
 import { analyze, playerCandidates, resolveTarget } from './lib/analyze'
 import { downloadBlob, renderGamesPage, renderTeamsPage, renderUsagePage } from './lib/render'
-import type { Bucket, Dataset, FileRec, PhaseRec, ReplayRecord } from './lib/types'
+import type { Bucket, Dataset, FileRec, HistoryRec, PhaseRec, ReplayRecord } from './lib/types'
 import { followBrowserLocale, languages, locale, localeAuto, setLocale, t } from './i18n'
 import GamesView from './components/GamesView.vue'
 import TeamsView from './components/TeamsView.vue'
@@ -14,11 +14,16 @@ import Pager from './components/Pager.vue'
 import PickerDialog from './components/PickerDialog.vue'
 import PlayersDialog from './components/PlayersDialog.vue'
 import ScoutDialog from './components/ScoutDialog.vue'
+import HistoryPanel from './components/HistoryPanel.vue'
 
 const PER_GAMES = 50
 const PER_TEAMS = 12
 
 const files = ref<FileRec[]>([])
+/** 已移除清单的存档（回放缓存还在，首页据此显示历史） */
+const history = ref<HistoryRec[]>([])
+/** 浏览器里缓存的回放总数，首页用来提示还能清掉多少 */
+const cachedReplays = ref(0)
 const currentId = ref('')
 const replays = ref<Map<string, ReplayRecord>>(new Map())
 const dataset = ref<Dataset | null>(null)
@@ -112,7 +117,21 @@ function changeLang(e: Event) {
 async function loadFiles() {
   files.value = (await db.getAll<FileRec>('files')).sort((a, b) => a.createdAt - b.createdAt)
   imageCount.value = await db.count('images')
+  await loadHistory()
   if (!currentId.value && files.value.length) await selectFile(files.value[0].id)
+}
+
+/** 已移除清单存在 meta 分区里，key 前缀区分于其它元数据 */
+const HISTORY_PREFIX = 'history::'
+
+/** 历史按移除时间从新到旧；顺带更新缓存回放数 */
+async function loadHistory() {
+  const all = await db.entries<HistoryRec>('meta')
+  history.value = all
+    .filter(([key]) => String(key).startsWith(HISTORY_PREFIX))
+    .map(([, rec]) => rec)
+    .sort((a, b) => b.removedAt - a.removedAt)
+  cachedReplays.value = await db.count('replays')
 }
 
 async function selectFile(id: string) {
@@ -169,6 +188,7 @@ async function addFiles(list: FileList | File[]) {
       source: 'file'
     }
     await db.put('files', rec)
+    await db.del('meta', HISTORY_PREFIX + rec.id)
     last = rec.id
   }
   await loadFiles()
@@ -192,6 +212,7 @@ async function createList(payload: { players: string[]; phases: PhaseRec[] }) {
   }
   // vue 的响应式数组无法结构化克隆，存快照
   await db.put('files', JSON.parse(JSON.stringify(rec)))
+  await db.del('meta', HISTORY_PREFIX + rec.id)
   modal.value = null
   await loadFiles()
   await selectFile(rec.id)
@@ -235,14 +256,83 @@ async function choosePlayer(name: string) {
   await savePlayers([name])
 }
 
+/** 清单从列表移除时留一份存档：链接要留着，首页才能显示历史并清掉对应缓存 */
+function historySnapshot(file: FileRec): HistoryRec {
+  return {
+    id: file.id,
+    name: file.name,
+    phases: JSON.parse(JSON.stringify(file.phases)),
+    players: file.players ? [...file.players] : undefined,
+    source: file.source,
+    createdAt: file.createdAt,
+    removedAt: Date.now(),
+    count: file.phases.reduce((n, p) => n + p.links.length, 0)
+  }
+}
+
+/** 回到首页（不选中任何清单），看历史与缓存；顶部回放清单的胶囊仍可点回来 */
+function showHome() {
+  currentId.value = ''
+  dataset.value = null
+  failed.value = []
+}
+
 async function removeFile(id: string) {
   if (!confirm(t('app.confirmRemove'))) return
+  const file = files.value.find((f) => f.id === id)
+  if (file) await db.put('meta', historySnapshot(file), HISTORY_PREFIX + file.id)
   await db.del('files', id)
   if (currentId.value === id) {
     currentId.value = ''
     dataset.value = null
   }
   await loadFiles()
+}
+
+/** 从历史里把清单放回来：id 不变，已抓过的回放直接命中缓存 */
+async function restoreHistory(h: HistoryRec) {
+  const rec: FileRec = {
+    id: h.id,
+    name: h.name,
+    phases: JSON.parse(JSON.stringify(h.phases)),
+    createdAt: h.createdAt,
+    updatedAt: Date.now(),
+    players: h.players ? [...h.players] : undefined,
+    source: h.source
+  }
+  await db.put('files', rec)
+  await db.del('meta', HISTORY_PREFIX + h.id)
+  await loadFiles()
+  await selectFile(h.id)
+  showToast(t('hist.toastRestored', { name: h.name }))
+}
+
+/** 只清这份历史清单独有的回放：别的清单还在用的链接保留 */
+async function clearHistoryCache(h: HistoryRec) {
+  if (!confirm(t('hist.confirmClear', { name: h.name }))) return
+  const live = new Set(files.value.flatMap((f) => f.phases.flatMap((p) => p.links)))
+  for (const id of h.phases.flatMap((p) => p.links)) {
+    if (!live.has(id)) await db.del('replays', id)
+  }
+  await db.delByPrefix('computed', `ds3::${h.id}::`)
+  await db.delByPrefix('computed', `ds2::${h.id}::`)
+  await db.del('meta', HISTORY_PREFIX + h.id)
+  await loadHistory()
+  showToast(t('hist.toastCleared', { name: h.name }))
+}
+
+/** 首页的「全部清除」：回放、计算结果、历史记录一起删掉 */
+async function clearAllCache() {
+  if (!confirm(t('hist.confirmClearAll'))) return
+  await db.clear('replays')
+  await db.clear('computed')
+  await db.delByPrefix('meta', HISTORY_PREFIX)
+  history.value = []
+  cachedReplays.value = 0
+  replays.value = new Map()
+  dataset.value = null
+  if (current.value) await queueFetch()
+  showToast(t('hist.toastAllCleared'))
 }
 
 /* ---------------- 抓取 + 计算 ---------------- */
@@ -445,24 +535,36 @@ onMounted(loadFiles)
             <span class="num">{{ t('app.chipGames', { n: f.phases.reduce((n, p) => n + p.links.length, 0) }) }}</span>
             <span class="x" :title="t('app.remove')" @click.stop="removeFile(f.id)">✕</span>
           </button>
+          <button v-if="history.length" class="chip hist" @click="showHome">{{ t('app.historyEntry', { n: history.length }) }}</button>
         </div>
       </div>
     </header>
 
     <main class="shell content">
-      <div v-if="!current" class="panel empty">
-        <div class="dropzone" @click="pickFiles">
-          <h3>{{ t('app.dropTitle') }}</h3>
-          <p>
-            {{ t('app.dropLine1') }}<br />
-            {{ t('app.dropLine2') }}
-          </p>
-          <p class="dz-actions">
-            <button class="primary" @click.stop="pickFiles">{{ t('app.upload') }}</button>
-            <button class="ghost" @click.stop="modal = 'create'">{{ t('app.pasteNew') }}</button>
-            <button class="ghost" @click.stop="modal = 'scoutNew'">{{ t('app.scoutNew') }}</button>
-          </p>
+      <div v-if="!current" class="empty-wrap">
+        <div class="panel empty">
+          <div class="dropzone" @click="pickFiles">
+            <h3>{{ t('app.dropTitle') }}</h3>
+            <p>
+              {{ t('app.dropLine1') }}<br />
+              {{ t('app.dropLine2') }}
+            </p>
+            <p class="dz-actions">
+              <button class="primary" @click.stop="pickFiles">{{ t('app.upload') }}</button>
+              <button class="ghost" @click.stop="modal = 'create'">{{ t('app.pasteNew') }}</button>
+              <button class="ghost" @click.stop="modal = 'scoutNew'">{{ t('app.scoutNew') }}</button>
+            </p>
+          </div>
         </div>
+
+        <HistoryPanel
+          v-if="history.length || cachedReplays"
+          :entries="history"
+          :cached="cachedReplays"
+          @restore="restoreHistory"
+          @clear="clearHistoryCache"
+          @clear-all="clearAllCache"
+        />
       </div>
 
       <template v-else>
@@ -614,6 +716,20 @@ onMounted(loadFiles)
         </div>
       </template>
     </main>
+
+    <footer class="foot shell">
+      <div class="ai-note">
+        <p lang="zh-CN">
+          <b>AI 使用声明</b> · 本项目的代码、文档与界面文案在 AI 编程助手（WorkBuddy）辅助下完成，功能设计与结果经人工核验；
+          数据取自第三方公开接口，请自行判断是否适用于你的用途。
+        </p>
+        <p lang="en">
+          <b>AI disclosure</b> · This project's code, documentation and UI copy were produced with the help of an AI coding
+          assistant (WorkBuddy); features and results were reviewed by a human. Data comes from third-party public APIs —
+          judge for yourself whether it fits your use.
+        </p>
+      </div>
+    </footer>
 
     <PickerDialog
       v-if="modal === 'create'"

@@ -17,6 +17,7 @@ export const zh = {
   'app.chipAssigned': '指定',
   'app.chipGames': '{n} 场',
   'app.remove': '移除',
+  'app.historyEntry': '历史 {n}',
 
   /* ---------- 空状态 ---------- */
   'app.dropTitle': '把回放清单拖进来，或点击选择文件',
@@ -170,6 +171,21 @@ export const zh = {
   'players.summaryNone': '（改为按清单名 / 自动识别）',
   'players.clear': '清空',
   'players.save': '保存',
+
+  /* ---------- 首页：历史查询 ---------- */
+  'hist.title': '历史查询',
+  'hist.sub': '移除清单不会删掉回放缓存，随时可以恢复或清掉',
+  'hist.removedAt': '移除于 {date}',
+  'hist.restore': '恢复',
+  'hist.clear': '清除缓存',
+  'hist.clearAll': '全部清除',
+  'hist.cachedFoot': '浏览器里还留着 {n} 场回放的缓存',
+  'hist.onlyCache': '没有历史清单，但浏览器里还留着 {n} 场回放的缓存',
+  'hist.confirmClear': '清除「{name}」的回放缓存？仍被其它清单使用的回放会保留。',
+  'hist.toastCleared': '已清除「{name}」的缓存',
+  'hist.toastRestored': '已恢复「{name}」',
+  'hist.confirmClearAll': '清除全部缓存？已抓取的回放、计算结果与历史记录都会删除，已保存的清单需要重新抓取。',
+  'hist.toastAllCleared': '缓存已全部清除',
 
   /* ---------- 通用 ---------- */
   'pager.prev': '上一页',
