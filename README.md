@@ -2,18 +2,23 @@
 
 Turn a list of **Pokémon Showdown** replay links into a lineup overview and usage statistics — in a single HTML file, with no server, no build step for end users, and no data leaving the browser.
 
-Drop in a `.txt` of replay URLs (one per line, optional stage headers) and the app fetches each replay, reads which six Pokémon the chosen player brought, groups identical lineups together, and renders three visual summaries you can export as PNG.
+Drop in a `.txt` of replay URLs (one per line, optional stage headers) and the app fetches each replay, reads which six Pokémon the chosen player brought, groups identical lineups together, and renders three visual summaries you can export as PNG. Replays from **any generation (1–9) and any tier** can be mixed in one list: every replay carries its own tier, and the statistics can be split by it.
 
 Everything — fetching, parsing, grouping, counting, rendering — runs client-side in a Web Worker–free main thread, and results are cached in IndexedDB.
 
 <p align="center">
   <img src="docs/screenshot-games.png" alt="Games tab" width="820"><br>
-  <em>Games — six brought per replay, 50 per page</em>
+  <em>Games — six brought per replay, tier and team badges in the corner, 50 per page</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshot-teams.png" alt="Lineups tab" width="820"><br>
+  <em>Lineups — one card per six-Pokémon combination, with the tier it was used in</em>
 </p>
 
 <p align="center">
   <img src="docs/screenshot-usage.png" alt="Usage tab" width="820"><br>
-  <em>Usage — appearances ÷ games, with lineup share as a secondary reading</em>
+  <em>Usage — per tier, appearances ÷ games, with lineup share as a secondary reading</em>
 </p>
 
 ## Quick start (no install)
@@ -21,7 +26,9 @@ Everything — fetching, parsing, grouping, counting, rendering — runs client-
 1. Download the repository (or just [`release/index.html`](release/index.html)).
 2. Double-click the file.
 
-That's it: JS, CSS, and all 1,673 gen5 sprites are inlined into that one ~2.5 MB HTML file, so it works from `file://` and offline. You still need an internet connection to fetch the replays themselves.
+That's it: JS, CSS, and all 1,671 sprites are inlined into that one ~2.5 MB HTML file, so it works from `file://` and offline. You still need an internet connection to fetch the replays themselves.
+
+The sprite set is Showdown's `gen5` folder, which in practice covers **every species from gen 1 to gen 9** (newer species and formes included), so a mixed-generation list renders completely.
 
 > **Why sprites are inlined:** under `file://`, an image loaded from a relative path taints the `<canvas>` it is drawn into, and `canvas.toBlob()` then throws a `SecurityError`. Base64 data URLs do not taint the canvas, so PNG export keeps working.
 
@@ -32,10 +39,11 @@ Requires Node.js 20.19+ or 22.12+ (Vite 7).
 ```bash
 npm install
 
-npm run dev          # dev server → http://127.0.0.1:5180
-npm run check        # vue-tsc type check
-npm run build:single # → release/index.html  (the distributable)
-npm run build        # → dist/  (multi-file build, needs a static server)
+npm run dev           # dev server → http://127.0.0.1:5180
+npm run check         # vue-tsc type check
+npm run sprites:index # regenerate src/lib/sprite-map.json after touching public/sprites
+npm run build:single  # → release/index.html  (the distributable)
+npm run build         # → dist/  (multi-file build, needs a static server)
 ```
 
 The root `index.html` is the Vite entry point only: it points at `/src/main.ts`, which the dev server has to compile, so double-clicking it shows a short notice rather than the app. Use `release/index.html` to actually run it.
@@ -81,11 +89,22 @@ If none of the given names match anything, the app says so and offers a one-clic
 
 Each tab has a *Download page as PNG* button that renders the current page with the same layout (two-column cards, or the usage bar chart) and keeps the file in IndexedDB so it can be downloaded again.
 
+### Tiers
+
+Every replay states the format it was played in (`formatid` / `format` in the replay JSON), e.g. `gen5ou` / `[Gen 5] OU`. That is the **tier** used everywhere in the app.
+
+- Game and lineup cards carry a tier badge; a lineup that shows up in more than one tier lists them all.
+- As soon as a list contains more than one tier, a tier strip appears under the tabs: *All* plus one chip per tier with its game count.
+- Picking a tier re-computes everything for that subset — games, lineups, and usage all use that tier's game count as the denominator, and lineup numbering restarts inside the tier (`T01`… per tier).
+- Exported PNGs follow the selection: the tier name goes into the header and the tier id into the filename (`ABR_usage_gen3ou.png`).
+
+Tiers are read from the replay itself, never guessed from species, so a gen 5 OU game and a gen 9 UU game never get mixed up even if the same six Pokémon appear in both.
+
 ### What counts as "the same team"
 
 A lineup is identified by the **set of six species** the player brought. Gender, level, and moveset are ignored, so the same six Pokémon count as one lineup regardless of the sets used. Repeat appearances are not collapsed away: they accumulate onto the same lineup, which is what keeps the usage numbers honest.
 
-Usage rate is therefore **appearances ÷ games** (a Pokémon that shows up in 11 of 28 games is at 39.3%), with lineups ÷ total lineups as the secondary reading.
+Usage rate is therefore **appearances ÷ games** (a Pokémon that shows up in 11 of 28 games is at 39.3%), with lineups ÷ total lineups as the secondary reading. When a tier is selected, both denominators shrink to that tier.
 
 ### Languages
 
@@ -142,17 +161,21 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 │  │  ├─ zh.ts                # Chinese — source of truth for keys
 │  │  └─ en.ts                # English
 │  └─ lib/
-│     ├─ types.ts             # shared data model
+│     ├─ types.ts             # shared data model (Game / Team / Bucket / Dataset)
 │     ├─ parser.ts            # list parsing (stages + links, de-duplicated)
-│     ├─ replay.ts            # replay fetching, id repair, |player| / |poke| parsing
-│     ├─ analyze.ts           # lineup grouping, usage, player resolution
+│     ├─ replay.ts            # replay fetching, id repair, |player| / |poke| / |switch| parsing
+│     ├─ analyze.ts           # per-tier grouping, lineup dedupe, usage, player resolution
+│     ├─ tier.ts              # tier id / display name from a replay
 │     ├─ names.ts             # player-name normalisation
-│     ├─ render.ts            # canvas rendering for PNG export
+│     ├─ render.ts            # canvas rendering for PNG export + sprite lookup
+│     ├─ sprite-map.json      # generated: species key → sprite file (npm run sprites:index)
 │     ├─ db.ts                # IndexedDB wrapper (falls back to memory)
 │     └─ palette.ts           # stage colours
-├─ public/sprites/gen5/       # 1,673 icons, embedded at build time
+├─ public/sprites/gen5/       # 1,671 icons covering gen 1–9, embedded at build time
 ├─ scripts/
 │  ├─ build-standalone.mjs    # vite build → inline JS/CSS/sprites → release/index.html
+│  ├─ gen-sprite-index.mjs    # regenerate src/lib/sprite-map.json
+│  ├─ lib/sprite-index.mjs    # shared sprite-name → key logic
 │  └─ fetch-sprites.py        # refresh public/sprites/gen5 from Showdown
 ├─ release/index.html         # committed single-file build — the thing you double-click
 ├─ docs/                       # screenshots used by this README
@@ -165,7 +188,12 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 
 - `replay.pokemonshowdown.com` serves replay JSON with `Access-Control-Allow-Origin: *`, so the browser can fetch it directly — no proxy, and it also works from `file://` (where the origin is `null`).
 - Some lists contain ids missing a hyphen (`smogtours-gen5ou987231`); the fetcher retries with the hyphen restored (`-987231`) and the cards show the corrected URL.
-- `|player|` lines give the two sides, `|poke|` lines the team preview order, `|switch|` lines what actually appeared. Species are taken from team preview, de-duplicated by nickname so a team with two of the same species stays two.
+- Team reading has two paths:
+  - **Gen 5+** — `|poke|` lines from team preview give the full six, in preview order.
+  - **Gen 1–4** — there is no team preview and therefore no `|poke|` lines, so the six are rebuilt from `|switch|` / `|drag|` lines. Those gens only have a single active slot (`p1a`), so the fallback dedupes by species; a Pokémon that never came out cannot be recovered from the log.
+- Team preview hides unrevealed formes as `Urshifu-*`; the trailing `-*` is stripped so it counts (and renders) as the base species.
+- Sprites are resolved through a generated index (`src/lib/sprite-map.json`) instead of string concatenation, because Showdown's file names are irregular (`mrmime.png`, `urshifu-rapidstrike.png`). The lookup key is "lowercase, accent-folded, alphanumerics only", i.e. `Mr. Mime` and `Mime Jr.` both land correctly. Anything Showdown has no artwork for (a handful of unreleased formes) draws a small placeholder instead of a broken image.
+- Tiers come from the replay JSON (`formatid` / `format`). Records cached by older versions lack those fields, so the tier is derived from the link (`smogtours-gen5ou-995198` → `gen5ou`) until the cache is cleared.
 - Chromium may disable IndexedDB for `file://` pages; `db.ts` then degrades to an in-memory cache — everything keeps working, but the cache is gone after closing the tab.
 - The language preference lives in `localStorage` under `showdown-team-stats:locale`; deleting it (or using another browser) restores *Auto*.
 

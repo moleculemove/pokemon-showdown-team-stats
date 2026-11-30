@@ -1,5 +1,6 @@
-import type { Dataset, FileRec, Game, Mon, ReplayRecord, Team, UsageRow } from './types'
+import type { Bucket, Dataset, FileRec, Game, Mon, ReplayRecord, Team, UsageRow } from './types'
 import { normName, uniqueNames } from './names'
+import { tierIdFromLink, tierNameFromId } from './tier'
 
 export interface Candidate {
   name: string
@@ -127,7 +128,6 @@ export function resolveTarget(file: FileRec, replays: Map<string, ReplayRecord>)
 export function analyze(file: FileRec, replays: Map<string, ReplayRecord>, target: Target): Dataset {
   const games: Game[] = []
   const missing: string[] = []
-  const teamMap = new Map<string, Team>()
   const wanted = new Set(target.keys)
 
   for (const phase of file.phases) {
@@ -150,35 +150,92 @@ export function analyze(file: FileRec, replays: Map<string, ReplayRecord>, targe
         missing.push(id)
         continue
       }
-      const key = mons
-        .map((m) => m.name)
-        .slice()
-        .sort()
-        .join('|')
-
-      let team = teamMap.get(key)
-      if (!team) {
-        team = {
-          id: 'T' + String(teamMap.size + 1).padStart(2, '0'),
-          key,
-          mons: mons.slice().sort((a, b) => a.name.localeCompare(b.name)),
-          games: []
-        }
-        teamMap.set(key, team)
-      }
-      team.games.push(id)
+      // 分级只信回放自己：新抓的带 formatid / format，老缓存从链接里兜底推断
+      const tierId = rec.formatId || tierIdFromLink(rec.resolvedId || id)
       games.push({
         id,
         linkId: rec.resolvedId || id,
         phase: phase.name,
         opp: rec.players[oppSide] ?? '?',
         mons,
-        team: team.id
+        team: '',
+        tierId,
+        tierName: rec.formatName || tierNameFromId(tierId)
       })
     }
   }
 
-  const teams = [...teamMap.values()].sort((a, b) => b.games.length - a.games.length || a.id.localeCompare(b.id))
+  const overall = buildBucket('', '', games)
+
+  const byTier = new Map<string, Game[]>()
+  for (const g of games) {
+    const list = byTier.get(g.tierId)
+    if (list) list.push(g)
+    else byTier.set(g.tierId, [g])
+  }
+  const tiers = [...byTier.entries()]
+    .map(([id, list]) => buildBucket(id, dominantTierName(list), list))
+    .sort((a, b) => b.totalGames - a.totalGames || a.name.localeCompare(b.name))
+
+  return {
+    player: target.display,
+    aliases: target.aliases,
+    matchSource: target.source,
+    overall,
+    tiers,
+    missing,
+    builtAt: Date.now()
+  }
+}
+
+/** 同一分级下不同回放的 format 写法可能有细微差别（带 suspect 后缀等），取出现最多的那个 */
+function dominantTierName(games: Game[]): string {
+  const counts = new Map<string, number>()
+  for (const g of games) counts.set(g.tierName, (counts.get(g.tierName) ?? 0) + 1)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
+}
+
+/**
+ * 把一批对局归组成一组统计：队伍按「6 只种类」去重（不计性别/等级），
+ * 使用率按「出场场次」统计（同一队伍重复出场逐场计入）。
+ * 队伍编号在组内重新从 T01 开始，所以按分级分割后每组是独立编号。
+ */
+function buildBucket(id: string, name: string, source: Game[]): Bucket {
+  const teamMap = new Map<string, Team>()
+  const tierCounts = new Map<string, Map<string, number>>()
+
+  const games: Game[] = source.map((g) => {
+    const key = g.mons
+      .map((m) => m.name)
+      .slice()
+      .sort()
+      .join('|')
+    let team = teamMap.get(key)
+    if (!team) {
+      team = {
+        id: 'T' + String(teamMap.size + 1).padStart(2, '0'),
+        key,
+        mons: g.mons.slice().sort((a, b) => a.name.localeCompare(b.name)),
+        games: [],
+        tiers: []
+      }
+      teamMap.set(key, team)
+      tierCounts.set(key, new Map())
+    }
+    team.games.push(g.id)
+    const counts = tierCounts.get(key)!
+    counts.set(g.tierName, (counts.get(g.tierName) ?? 0) + 1)
+    return { ...g, team: team.id }
+  })
+
+  const teams = [...teamMap.values()]
+  for (const team of teams) {
+    const counts = tierCounts.get(team.key)!
+    team.tiers = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map((e) => e[0])
+  }
+  teams.sort((a, b) => b.games.length - a.games.length || a.id.localeCompare(b.id))
 
   const gameCount = new Map<string, number>()
   const teamCount = new Map<string, number>()
@@ -189,21 +246,10 @@ export function analyze(file: FileRec, replays: Map<string, ReplayRecord>, targe
     for (const m of t.mons) teamCount.set(m.name, (teamCount.get(m.name) ?? 0) + 1)
   }
   const usage: UsageRow[] = [...gameCount.entries()]
-    .map(([name, g]) => ({ name, games: g, teams: teamCount.get(name) ?? 0 }))
+    .map(([n, g]) => ({ name: n, games: g, teams: teamCount.get(n) ?? 0 }))
     .sort((a, b) => b.games - a.games || b.teams - a.teams || a.name.localeCompare(b.name))
 
-  return {
-    player: target.display,
-    aliases: target.aliases,
-    matchSource: target.source,
-    games,
-    teams,
-    usage,
-    totalGames: games.length,
-    totalTeams: teams.length,
-    missing,
-    builtAt: Date.now()
-  }
+  return { id, name, games, teams, usage, totalGames: games.length, totalTeams: teams.length }
 }
 
 export function pct(part: number, total: number): string {
@@ -214,6 +260,6 @@ export function pct(part: number, total: number): string {
 export function phaseStats(ds: Dataset, file: FileRec): { name: string; count: number }[] {
   return file.phases.map((p) => ({
     name: p.name,
-    count: ds.games.filter((g) => g.phase === p.name).length
+    count: ds.overall.games.filter((g) => g.phase === p.name).length
   }))
 }

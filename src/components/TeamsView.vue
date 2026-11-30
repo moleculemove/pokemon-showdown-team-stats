@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import type { Game, Team } from '../lib/types'
 import { replayUrl } from '../lib/parser'
-import { spriteUrl } from '../lib/render'
+import { shortId, spriteUrl } from '../lib/render'
 import { t } from '../i18n'
 
 const props = defineProps<{ teams: Team[]; games: Game[] }>()
@@ -13,7 +13,6 @@ const toggle = (id: string) => {
   next.has(id) ? next.delete(id) : next.add(id)
   open.value = next
 }
-const shortId = (id: string) => (/^gen5ou-2\d{9}-/.test(id) ? id.slice(0, 16) + '…' : id)
 const gameOf = (id: string) => props.games.find((g) => g.id === id)
 const oppOf = (id: string) => gameOf(id)?.opp ?? '?'
 const linkOf = (id: string) => gameOf(id)?.linkId ?? id
@@ -30,6 +29,7 @@ const linkOf = (id: string) => gameOf(id)?.linkId ?? id
       <div class="card-head">
         <span class="idx">{{ team.id }}</span>
         <span class="grow" />
+        <span v-for="tn in team.tiers" :key="tn" class="tier">{{ tn }}</span>
         <span class="badge" :class="{ warm: team.games.length > 1 }">
           {{ t('teams.used', { n: team.games.length }) }}
         </span>

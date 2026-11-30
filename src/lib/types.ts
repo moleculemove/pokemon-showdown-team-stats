@@ -16,6 +16,10 @@ export interface ReplayRecord {
   resolvedId?: string
   players: Record<string, string>
   pokes: SidePokes
+  /** 分级 id，来自回放的 formatid，如 gen5ou / gen9uu；老缓存可能没有 */
+  formatId?: string
+  /** 分级展示名，来自回放的 format，如 [Gen 5] OU */
+  formatName?: string
   fetchedAt: number
 }
 
@@ -45,7 +49,12 @@ export interface Game {
   phase: string
   opp: string
   mons: Mon[]
+  /** 所属队伍编号（在所在分组内编号，如 T03） */
   team: string
+  /** 分级 id，如 gen5ou */
+  tierId: string
+  /** 分级展示名，如 [Gen 5] OU */
+  tierName: string
 }
 
 export interface Team {
@@ -53,12 +62,30 @@ export interface Team {
   key: string
   mons: Mon[]
   games: string[]
+  /** 这支阵容出场过的分级（展示名，按场次排序） */
+  tiers: string[]
 }
 
 export interface UsageRow {
   name: string
   games: number
   teams: number
+}
+
+/**
+ * 一组统计：全部分级合并（id 为空），或单个分级。
+ * 队伍编号与使用率都在组内独立计算，所以按分级分割后每组各有一套 Txx 编号。
+ */
+export interface Bucket {
+  /** 分级 id；全部合并时为空串 */
+  id: string
+  /** 分级展示名；全部合并时为空串 */
+  name: string
+  games: Game[]
+  teams: Team[]
+  usage: UsageRow[]
+  totalGames: number
+  totalTeams: number
 }
 
 export interface Dataset {
@@ -68,11 +95,10 @@ export interface Dataset {
   aliases: string[]
   /** 目标玩家是怎么定下来的 */
   matchSource: 'players' | 'filename' | 'auto' | 'none'
-  games: Game[]
-  teams: Team[]
-  usage: UsageRow[]
-  totalGames: number
-  totalTeams: number
+  /** 全部分级合并 */
+  overall: Bucket
+  /** 每个分级一组，按场次从多到少 */
+  tiers: Bucket[]
   missing: string[]
   builtAt: number
 }

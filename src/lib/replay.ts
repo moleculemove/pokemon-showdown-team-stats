@@ -5,6 +5,10 @@ import { REPLAY_HOST } from './parser'
 interface RawReplay {
   log: string
   players?: string[]
+  /** 分级 id，如 gen5ou */
+  formatid?: string
+  /** 分级展示名，如 [Gen 5] OU */
+  format?: string
 }
 
 /** 有些链接少了个连字符（如 smogtours-gen5ou987231），优先试补上连字符的那个 */
@@ -25,7 +29,14 @@ export async function fetchReplay(id: string, signal?: AbortSignal): Promise<Rep
       }
       const data = (await res.json()) as RawReplay
       const parsed = parseLog(candidate, data.log || '')
-      return { id, resolvedId: candidate, ...parsed, fetchedAt: Date.now() }
+      return {
+        id,
+        resolvedId: candidate,
+        ...parsed,
+        formatId: data.formatid,
+        formatName: data.format,
+        fetchedAt: Date.now()
+      }
     } catch (e) {
       lastErr = e
     }
@@ -36,6 +47,13 @@ export async function fetchReplay(id: string, signal?: AbortSignal): Promise<Rep
 export function parseLog(logId: string, log: string): { players: Record<string, string>; pokes: SidePokes } {
   const players: Record<string, string> = {}
   const pokes: SidePokes = { p1: [], p2: [] }
+  /**
+   * gen1~4 没有队伍预览，日志里没有 |poke| 行，只能从 |switch| / |drag| 里
+   * 按出场顺序拼出这一方带了哪几只。这些世代只有一个上场位（永远是 p1a），
+   * 所以按种类名去重（这些分级有 Species Clause，同队不会重复种类）。
+   */
+  const seen: Record<'p1' | 'p2', Set<string>> = { p1: new Set(), p2: new Set() }
+  const order: Record<'p1' | 'p2', Mon[]> = { p1: [], p2: [] }
 
   for (const line of log.split('\n')) {
     if (!line) continue
@@ -53,15 +71,33 @@ export function parseLog(logId: string, log: string): { players: Record<string, 
       const detail = p[3] ?? ''
       if (side !== 'p1' && side !== 'p2') continue
       pokes[side].push(toMon(detail))
+      continue
     }
+    if (line.startsWith('|switch|') || line.startsWith('|drag|')) {
+      // ['', 'switch', 'p1a: Nickname', 'Gengar, L50, M', '100/100']
+      const p = line.split('|')
+      const side = ((p[2] ?? '').trim().split(':')[0].slice(0, 2) || '') as 'p1' | 'p2' | ''
+      const detail = (p[3] ?? '').trim()
+      if ((side !== 'p1' && side !== 'p2') || !detail) continue
+      const mon = toMon(detail)
+      if (seen[side].has(mon.name)) continue
+      seen[side].add(mon.name)
+      order[side].push(mon)
+    }
+  }
+
+  for (const side of ['p1', 'p2'] as const) {
+    if (pokes[side].length === 0) pokes[side] = order[side].slice(0, 6)
   }
   return { players, pokes }
 }
 
 export function toMon(detail: string): Mon {
   const parts = detail.split(',').map((s) => s.trim())
-  const name = parts[0] || '?'
-  const gender = parts[1] === 'M' || parts[1] === 'F' ? parts[1] : ''
+  // 队伍预览里没暴露的形态会写成 Urshifu-*，星号去掉，按基础种类算
+  const name = (parts[0] || '?').replace(/-\*+$/, '')
+  // 后面几段可能是等级（L50）、性别（M/F）或 shiny，顺序不固定，扫一遍取性别
+  const gender = parts.slice(1).find((p) => p === 'M' || p === 'F') ?? ''
   return { name, gender }
 }
 

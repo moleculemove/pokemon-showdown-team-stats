@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "vue-tsc --noEmit",
+    "sprites:index": "node scripts/gen-sprite-index.mjs",
     "build:single": "node scripts/build-standalone.mjs"
   },
   "dependencies": {

@@ -5,7 +5,7 @@ import { fileIdFor, linkKeys, mergePhases, parseList } from './lib/parser'
 import { fetchReplay, pool } from './lib/replay'
 import { analyze, playerCandidates, resolveTarget } from './lib/analyze'
 import { downloadBlob, renderGamesPage, renderTeamsPage, renderUsagePage } from './lib/render'
-import type { Dataset, FileRec, PhaseRec, ReplayRecord } from './lib/types'
+import type { Bucket, Dataset, FileRec, PhaseRec, ReplayRecord } from './lib/types'
 import { followBrowserLocale, languages, locale, localeAuto, setLocale, t } from './i18n'
 import GamesView from './components/GamesView.vue'
 import TeamsView from './components/TeamsView.vue'
@@ -29,24 +29,44 @@ const failed = ref<string[]>([])
 const toast = ref('')
 const imageCount = ref(0)
 const tab = ref<'games' | 'teams' | 'usage'>('games')
+/** 当前选中的分级（回放格式 id）；空串 = 全部分级合并 */
+const tierId = ref('')
 const page = reactive({ games: 1, teams: 1 })
 const exporting = ref(false)
 const modal = ref<'create' | 'append' | 'players' | null>(null)
 
-const phaseOrder = computed(() => [...new Set((dataset.value?.games ?? []).map((g) => g.phase))])
+const phaseOrder = computed(() => [...new Set((dataset.value?.overall.games ?? []).map((g) => g.phase))])
+
+/** 当前正在看的那一组统计：全部，或某个分级 */
+const bucket = computed<Bucket | null>(() => {
+  const ds = dataset.value
+  if (!ds) return null
+  if (!tierId.value) return ds.overall
+  return ds.tiers.find((b) => b.id === tierId.value) ?? ds.overall
+})
 
 const current = computed(() => files.value.find((f) => f.id === currentId.value) ?? null)
 const totalLinks = computed(() => current.value?.phases.reduce((n, p) => n + p.links.length, 0) ?? 0)
+
+/** 队伍信息为空的记录算没缓存（老版本抓 gen1~4 时日志里没有 |poke|，会存成空队伍） */
+function hasPokes(rec: ReplayRecord | undefined): boolean {
+  if (!rec) return false
+  return (rec.pokes.p1?.length ?? 0) + (rec.pokes.p2?.length ?? 0) > 0
+}
+
 const cachedLinks = computed(() => {
   if (!current.value) return 0
-  return current.value.phases.reduce((n, p) => n + p.links.filter((id) => replays.value.has(id)).length, 0)
+  return current.value.phases.reduce(
+    (n, p) => n + p.links.filter((id) => hasPokes(replays.value.get(id))).length,
+    0
+  )
 })
 const existingKeys = computed(() => (current.value ? [...linkKeys(current.value.phases)] : []))
 
-const gamePages = computed(() => Math.max(1, Math.ceil((dataset.value?.games.length ?? 0) / PER_GAMES)))
-const teamPages = computed(() => Math.max(1, Math.ceil((dataset.value?.teams.length ?? 0) / PER_TEAMS)))
-const pagedGames = computed(() => dataset.value?.games.slice((page.games - 1) * PER_GAMES, page.games * PER_GAMES) ?? [])
-const pagedTeams = computed(() => dataset.value?.teams.slice((page.teams - 1) * PER_TEAMS, page.teams * PER_TEAMS) ?? [])
+const gamePages = computed(() => Math.max(1, Math.ceil((bucket.value?.totalGames ?? 0) / PER_GAMES)))
+const teamPages = computed(() => Math.max(1, Math.ceil((bucket.value?.totalTeams ?? 0) / PER_TEAMS)))
+const pagedGames = computed(() => bucket.value?.games.slice((page.games - 1) * PER_GAMES, page.games * PER_GAMES) ?? [])
+const pagedTeams = computed(() => bucket.value?.teams.slice((page.teams - 1) * PER_TEAMS, page.teams * PER_TEAMS) ?? [])
 
 const currentLangLabel = computed(() => languages.value.find((l) => l.code === locale.value)?.label ?? locale.value)
 const langTitle = computed(() =>
@@ -87,11 +107,12 @@ async function selectFile(id: string) {
   currentId.value = id
   page.games = 1
   page.teams = 1
+  tierId.value = ''
   dataset.value = null
   replays.value = new Map()
   await loadReplays()
   if (current.value) await refresh()
-  if (allLinks().some((l) => !replays.value.has(l))) void queueFetch()
+  if (allLinks().some((l) => !hasPokes(replays.value.get(l)))) void queueFetch()
 }
 
 async function loadReplays() {
@@ -225,7 +246,7 @@ async function fetchMissing() {
   const file = current.value
   if (!file) return
   const fileId = file.id
-  const missing = allLinks().filter((id) => !replays.value.has(id))
+  const missing = allLinks().filter((id) => !hasPokes(replays.value.get(id)))
   if (!missing.length) return
   busy.active = true
   busy.total = missing.length
@@ -273,39 +294,55 @@ async function refresh() {
     dataset.value = null
     return
   }
-  const key = `${file.id}::${file.updatedAt ?? 0}::${target.keys.join('+')}`
+  const key = `ds2::${file.id}::${file.updatedAt ?? 0}::${target.keys.join('+')}`
   const cached = await db.get<Dataset>('computed', key)
   if (cached) {
-    dataset.value = cached
+    applyDataset(cached)
     return
   }
   const ds = analyze(file, replays.value, target)
-  dataset.value = ds
   // 存一份纯数据快照（Vue 的响应式代理无法直接结构化克隆）
   await db.put('computed', JSON.parse(JSON.stringify(ds)), key)
+  applyDataset(ds)
+}
+
+/** 换数据集时校正当前分级，别停在已经不存在的分级上 */
+function applyDataset(ds: Dataset) {
+  dataset.value = ds
+  if (tierId.value && !ds.tiers.some((b) => b.id === tierId.value)) tierId.value = ''
 }
 
 /* ---------------- 导出 / 清理 ---------------- */
 async function exportPage() {
   const ds = dataset.value
-  if (!ds) return
+  const b = bucket.value
+  if (!ds || !b) return
   exporting.value = true
   try {
     let blob: Blob
     let name: string
     if (tab.value === 'games') {
-      blob = await renderGamesPage(ds, pagedGames.value, (page.games - 1) * PER_GAMES, `${page.games}/${gamePages.value}`, phaseOrder.value)
+      blob = await renderGamesPage(
+        ds.player,
+        b,
+        pagedGames.value,
+        (page.games - 1) * PER_GAMES,
+        `${page.games}/${gamePages.value}`,
+        phaseOrder.value
+      )
       name = t('render.fileGames', { player: ds.player, page: page.games })
     } else if (tab.value === 'teams') {
-      blob = await renderTeamsPage(ds, pagedTeams.value, `${page.teams}/${teamPages.value}`)
+      blob = await renderTeamsPage(ds.player, b, pagedTeams.value, `${page.teams}/${teamPages.value}`)
       name = t('render.fileTeams', { player: ds.player, page: page.teams })
     } else {
-      blob = await renderUsagePage(ds)
+      blob = await renderUsagePage(ds.player, b)
       name = t('render.fileUsage', { player: ds.player })
     }
+    // 选了某个分级时，文件名带上分级 id，避免多张图重名
+    if (b.id) name = name.replace(/\.png$/, `_${b.id}.png`)
     const pageNo = tab.value === 'games' ? page.games : tab.value === 'teams' ? page.teams : 1
     await db.put('images', {
-      key: `${currentId.value}|${tab.value}|${pageNo}`,
+      key: `${currentId.value}|${tab.value}|${b.id}|${pageNo}`,
       name,
       blob,
       createdAt: Date.now()
@@ -353,6 +390,10 @@ async function onDrop(e: DragEvent) {
 watch(tab, () => {
   if (tab.value === 'games') page.games = Math.min(page.games, gamePages.value)
   if (tab.value === 'teams') page.teams = Math.min(page.teams, teamPages.value)
+})
+watch(tierId, () => {
+  page.games = 1
+  page.teams = 1
 })
 watch(gamePages, (n) => (page.games = Math.min(page.games, n)))
 watch(teamPages, (n) => (page.teams = Math.min(page.teams, n)))
@@ -436,9 +477,10 @@ onMounted(loadFiles)
 
             <div class="meta">
               <span>{{ t('app.statReplays') }} <b>{{ cachedLinks }}/{{ totalLinks }}</b></span>
-              <span v-if="dataset">{{ t('app.statGames') }} <b>{{ dataset.totalGames }}</b></span>
-              <span v-if="dataset">{{ t('app.statTeams') }} <b>{{ dataset.totalTeams }}</b></span>
-              <span v-if="dataset">{{ t('app.statSpecies') }} <b>{{ dataset.usage.length }}</b></span>
+              <span v-if="dataset">{{ t('app.statGames') }} <b>{{ dataset.overall.totalGames }}</b></span>
+              <span v-if="dataset">{{ t('app.statTeams') }} <b>{{ dataset.overall.totalTeams }}</b></span>
+              <span v-if="dataset">{{ t('app.statSpecies') }} <b>{{ dataset.overall.usage.length }}</b></span>
+              <span v-if="dataset && dataset.tiers.length > 1">{{ t('app.statTiers') }} <b>{{ dataset.tiers.length }}</b></span>
               <span v-if="failed.length" style="color: #c4762c">{{ t('app.statFailed', { n: failed.length }) }}</span>
             </div>
           </div>
@@ -491,14 +533,30 @@ onMounted(loadFiles)
           </button>
         </div>
 
-        <template v-if="dataset && dataset.totalGames">
+        <div v-if="dataset && dataset.tiers.length > 1" class="tierbar" :title="t('tier.hint')">
+          <span class="tierbar-label">{{ t('tier.label') }}</span>
+          <button class="tchip" :class="{ active: !tierId }" @click="tierId = ''">
+            {{ t('tier.all') }}<span class="num">{{ t('common.games', { n: dataset.overall.totalGames }) }}</span>
+          </button>
+          <button
+            v-for="b in dataset.tiers"
+            :key="b.id"
+            class="tchip"
+            :class="{ active: tierId === b.id }"
+            @click="tierId = b.id"
+          >
+            {{ b.name }}<span class="num">{{ t('common.games', { n: b.totalGames }) }}</span>
+          </button>
+        </div>
+
+        <template v-if="dataset && bucket && bucket.totalGames">
           <div v-if="tab === 'games'">
             <div class="viewhead">
               <h2>{{ t('app.headGames') }}</h2>
               <span class="hint">{{ t('app.hintGames', { n: PER_GAMES }) }}</span>
               <span class="grow" />
               <span class="hint">
-                {{ t('common.games', { n: dataset.totalGames }) }} / {{ t('common.pages', { pages: gamePages }) }}
+                {{ t('common.games', { n: bucket.totalGames }) }} / {{ t('common.pages', { pages: gamePages }) }}
               </span>
             </div>
             <GamesView :games="pagedGames" :start-index="(page.games - 1) * PER_GAMES" :phase-order="phaseOrder" />
@@ -511,10 +569,10 @@ onMounted(loadFiles)
               <span class="hint">{{ t('app.hintTeams') }}</span>
               <span class="grow" />
               <span class="hint">
-                {{ t('common.teams', { n: dataset.totalTeams }) }} / {{ t('common.pages', { pages: teamPages }) }}
+                {{ t('common.teams', { n: bucket.totalTeams }) }} / {{ t('common.pages', { pages: teamPages }) }}
               </span>
             </div>
-            <TeamsView :teams="pagedTeams" :games="dataset.games" />
+            <TeamsView :teams="pagedTeams" :games="bucket.games" />
             <Pager v-model:page="page.teams" :pages="teamPages" />
           </div>
 
@@ -524,10 +582,10 @@ onMounted(loadFiles)
               <span class="hint">{{ t('app.hintUsage') }}</span>
               <span class="grow" />
               <span class="hint">
-                {{ t('common.species', { n: dataset.usage.length }) }} · {{ t('common.games', { n: dataset.totalGames }) }}
+                {{ t('common.species', { n: bucket.usage.length }) }} · {{ t('common.games', { n: bucket.totalGames }) }}
               </span>
             </div>
-            <UsageView :dataset="dataset" />
+            <UsageView :bucket="bucket" />
           </div>
 
           <p v-if="dataset.missing.length" class="hint" style="margin-top: 14px">

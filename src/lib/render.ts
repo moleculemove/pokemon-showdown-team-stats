@@ -1,7 +1,8 @@
-import type { Dataset, Game, Team } from './types'
+import type { Bucket, Game, Team } from './types'
 import { pct } from './analyze'
 import { replayUrl } from './parser'
 import { phaseColor } from './palette'
+import spriteMap from './sprite-map.json'
 import { t } from '../i18n'
 
 /* ---------------- 常量（与页面 CSS 保持一致的视觉比例） ---------------- */
@@ -33,9 +34,27 @@ const font = (size: number, weight: 400 | 500 | 700 = 400) => `${weight} ${size}
 /* ---------------- 精灵图 ---------------- */
 const spriteCache = new Map<string, HTMLImageElement | null>()
 
-export function spriteSlug(name: string): string {
-  return name.toLowerCase()
+/**
+ * 种类名 → 精灵图查找键：忽略大小写、重音符与连接符。
+ *   Mr. Mime → mrmime，Urshifu-Rapid-Strike → urshifurapidstrike，Flabébé → flabebe
+ * 和 `scripts/gen-sprite-index.mjs` 生成 sprite-map.json 时用的是同一套规则。
+ */
+export function spriteKey(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '')
 }
+
+const SPRITE_FILES: Record<string, string> = spriteMap
+
+/** 图集里也没有的种类（多为未实装的形态）给一个浅灰占位，别让卡片开天窗 */
+const PLACEHOLDER =
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect x="18" y="18" width="60" height="60" rx="12" fill="#eceff4"/>' +
+      '<text x="48" y="59" font-family="sans-serif" font-size="26" fill="#b7c0cd" text-anchor="middle">?</text></svg>'
+  )
 
 /**
  * 单文件版（直接双击 index.html 打开）里，精灵图以 base64 内嵌在 window.__SPRITES__ 中：
@@ -46,14 +65,16 @@ const INLINE_SPRITES: Record<string, string> | undefined = (window as unknown as
 }).__SPRITES__
 
 export function spriteUrl(name: string): string {
-  const slug = spriteSlug(name)
-  const inline = INLINE_SPRITES?.[slug]
+  const key = spriteKey(name)
+  const inline = INLINE_SPRITES?.[key]
   if (inline) return inline
-  return `${import.meta.env.BASE_URL}sprites/gen5/${slug}.png`
+  const file = SPRITE_FILES[key]
+  if (file) return `${import.meta.env.BASE_URL}sprites/gen5/${file}`
+  return PLACEHOLDER
 }
 
 export async function loadSprite(name: string): Promise<HTMLImageElement | null> {
-  const key = spriteSlug(name)
+  const key = spriteKey(name)
   if (spriteCache.has(key)) return spriteCache.get(key)!
   const img = new Image()
   img.decoding = 'sync'
@@ -154,8 +175,9 @@ function drawMon(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x:
   }
 }
 
-function shortenId(id: string): string {
-  return /^gen5ou-2\d{9}-/.test(id) ? id.slice(0, 16) + '…' : id
+/** 长回放 id 截短（各世代 id 长度差别很大，按长度判断而不是写死格式） */
+export function shortId(id: string): string {
+  return id.length > 24 ? id.slice(0, 22) + '…' : id
 }
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxW: number, start = 10, min = 7) {
@@ -173,9 +195,15 @@ async function preload(mons: string[][]) {
   await Promise.all([...names].map((n) => loadSprite(n)))
 }
 
+/** 选了某个分级时，把分级名接在标题后面 */
+function withTier(title: string, bucket: Bucket): string {
+  return bucket.name ? `${title} · ${bucket.name}` : title
+}
+
 /* ---------------- 三个视图 ---------------- */
 export async function renderGamesPage(
-  ds: Dataset,
+  player: string,
+  bucket: Bucket,
   pageGames: Game[],
   startIndex: number,
   pageLabel: string,
@@ -186,8 +214,8 @@ export async function renderGamesPage(
   const { canvas, ctx } = makeCanvas(W, H)
   drawHeader(
     ctx,
-    ds.player,
-    t('render.gamesTitle', { page: pageLabel, n: ds.totalGames }),
+    player,
+    withTier(t('render.gamesTitle', { page: pageLabel, n: bucket.totalGames }), bucket),
     t('render.gamesSub')
   )
 
@@ -214,34 +242,50 @@ export async function renderGamesPage(
     ctx.fillStyle = INK
     ctx.fillText('vs ' + g.opp, x + 48, y + 12)
 
+    // 右上角两个徽标：右侧队伍号，左边接分级
     ctx.font = font(10, 700)
-    const badgeW = ctx.measureText(g.team).width + 16
+    let bx = x + CARD_W - 14
+    const teamW = ctx.measureText(g.team).width + 16
+    bx -= teamW
     ctx.fillStyle = '#eef2fa'
-    roundRect(ctx, x + CARD_W - badgeW - 14, y + 10, badgeW, 20, 5)
+    roundRect(ctx, bx, y + 10, teamW, 20, 5)
     ctx.fill()
     ctx.fillStyle = ACCENT
-    ctx.fillText(g.team, x + CARD_W - badgeW - 6, y + 14)
+    ctx.fillText(g.team, bx + 8, y + 14)
+
+    const tierW = ctx.measureText(g.tierName).width + 16
+    bx -= tierW + 6
+    ctx.fillStyle = '#f1f3f6'
+    roundRect(ctx, bx, y + 10, tierW, 20, 5)
+    ctx.fill()
+    ctx.fillStyle = '#5b6675'
+    ctx.fillText(g.tierName, bx + 8, y + 14)
 
     ctx.font = font(10)
     ctx.fillStyle = MUTED
-    ctx.fillText(`${g.phase} · ${shortenId(g.id)}`, x + 16, y + 44)
+    ctx.fillText(`${g.phase} · ${shortId(g.id)}`, x + 16, y + 44)
 
     for (let k = 0; k < g.mons.length; k++) {
       const m = g.mons[k]
-      drawMon(ctx, spriteCache.get(spriteSlug(m.name)) ?? null, x + 16 + k * (SPRITE + GAP), y + 62, m.name, m.gender)
+      drawMon(ctx, spriteCache.get(spriteKey(m.name)) ?? null, x + 16 + k * (SPRITE + GAP), y + 62, m.name, m.gender)
     }
   }
   return toBlob(canvas)
 }
 
-export async function renderTeamsPage(ds: Dataset, pageTeams: Team[], pageLabel: string): Promise<Blob> {
+export async function renderTeamsPage(
+  player: string,
+  bucket: Bucket,
+  pageTeams: Team[],
+  pageLabel: string
+): Promise<Blob> {
   const rows = Math.ceil(pageTeams.length / COLS)
   const H = HEADER_H + rows * (TEAM_CARD_H + ROW_GAP) + MARGIN
   const { canvas, ctx } = makeCanvas(W, H)
   drawHeader(
     ctx,
-    ds.player,
-    t('render.teamsTitle', { page: pageLabel, n: ds.totalTeams }),
+    player,
+    withTier(t('render.teamsTitle', { page: pageLabel, n: bucket.totalTeams }), bucket),
     t('render.teamsSub')
   )
 
@@ -265,19 +309,31 @@ export async function renderTeamsPage(ds: Dataset, pageTeams: Team[], pageLabel:
     const usedLabel = t('render.teamsUsed', { n: team.games.length })
     ctx.fillText(usedLabel, x + 16 + ctx.measureText(team.id).width + 26, y + 15)
 
+    // 分级（同一阵容跨分级出场时列在一枚徽标里）
+    const tierLabel = team.tiers.join(' / ')
+    ctx.font = font(10, 700)
+    const tierW = ctx.measureText(tierLabel).width + 16
+    ctx.fillStyle = '#f1f3f6'
+    roundRect(ctx, x + CARD_W - 14 - tierW, y + 8, tierW, 20, 5)
+    ctx.fill()
+    ctx.fillStyle = '#5b6675'
+    ctx.fillText(tierLabel, x + CARD_W - 14 - tierW + 8, y + 13)
+
     for (let k = 0; k < team.mons.length; k++) {
       const m = team.mons[k]
-      drawMon(ctx, spriteCache.get(spriteSlug(m.name)) ?? null, x + 16 + k * (SPRITE + GAP), y + 40, m.name, m.gender)
+      drawMon(ctx, spriteCache.get(spriteKey(m.name)) ?? null, x + 16 + k * (SPRITE + GAP), y + 40, m.name, m.gender)
     }
 
-    const ids = team.games.map(shortenId).join(' / ')
+    const ids = team.games.map(shortId).join(' / ')
     ctx.font = font(10)
     ctx.fillStyle = MUTED
     const idSize = fitText(ctx, ids, CARD_W - 32, 10)
     ctx.font = font(idSize)
     ctx.fillText(ids, x + 16, y + TEAM_CARD_H - 36)
 
-    const opps = team.games.map((id) => ds.games.find((g) => g.id === id)?.opp ?? '?').join(' · ')
+    const opps = team.games
+      .map((id) => bucket.games.find((g) => g.id === id)?.opp ?? '?')
+      .join(' · ')
     ctx.font = font(10)
     ctx.fillStyle = '#78848f'
     const oppSize = fitText(ctx, opps, CARD_W - 32, 10)
@@ -287,11 +343,11 @@ export async function renderTeamsPage(ds: Dataset, pageTeams: Team[], pageLabel:
   return toBlob(canvas)
 }
 
-export async function renderUsagePage(ds: Dataset): Promise<Blob> {
+export async function renderUsagePage(player: string, bucket: Bucket): Promise<Blob> {
   const rowH = 36
   const width = 1180
   const top = 158
-  const H = top + ds.usage.length * rowH + 90
+  const H = top + bucket.usage.length * rowH + 90
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = H
@@ -302,14 +358,14 @@ export async function renderUsagePage(ds: Dataset): Promise<Blob> {
 
   ctx.fillStyle = ACCENT
   ctx.font = font(30, 700)
-  ctx.fillText(ds.player.toUpperCase(), MARGIN, 32)
-  const tw = ctx.measureText(ds.player.toUpperCase()).width
+  ctx.fillText(player.toUpperCase(), MARGIN, 32)
+  const tw = ctx.measureText(player.toUpperCase()).width
   ctx.fillStyle = INK
   ctx.font = font(18, 500)
-  ctx.fillText(t('render.usageTitle', { n: ds.totalGames }), MARGIN + tw + 12, 40)
+  ctx.fillText(withTier(t('render.usageTitle', { n: bucket.totalGames }), bucket), MARGIN + tw + 12, 40)
   ctx.fillStyle = SUB
   ctx.font = font(12)
-  ctx.fillText(t('render.usageSub', { n: ds.totalGames }), MARGIN, 76)
+  ctx.fillText(t('render.usageSub', { n: bucket.totalGames }), MARGIN, 76)
   ctx.fillStyle = '#96a0af'
   ctx.font = font(10)
   ctx.fillText(t('render.usageTeamsCol'), width - MARGIN - 40, 80)
@@ -319,32 +375,36 @@ export async function renderUsagePage(ds: Dataset): Promise<Blob> {
   ctx.lineTo(width - MARGIN, 102)
   ctx.stroke()
 
-  await preload([ds.usage.map((u) => u.name)])
-  const max = ds.usage[0]?.games ?? 1
+  await preload([bucket.usage.map((u) => u.name)])
+  const max = bucket.usage[0]?.games ?? 1
   const barX = 300
   const barMax = 545
 
-  ds.usage.forEach((row, i) => {
+  bucket.usage.forEach((row, i) => {
     const y = top + i * rowH
-    const img = spriteCache.get(spriteSlug(row.name))
+    const img = spriteCache.get(spriteKey(row.name))
     if (img) ctx.drawImage(img, MARGIN - 6, y - 5, 30, 30)
     ctx.font = font(13)
     ctx.fillStyle = INK
     ctx.fillText(row.name.replace(/-/g, ' '), MARGIN + 32, y + 2)
 
     const bw = Math.max((barMax * row.games) / max, 3)
-    const ratio = row.games / (ds.totalGames || 1)
+    const ratio = row.games / (bucket.totalGames || 1)
     ctx.fillStyle = ratio >= 0.5 ? ACCENT : ratio >= 0.25 ? '#7086b0' : '#aab6c8'
     roundRect(ctx, barX, y + 5, bw, 20, 6)
     ctx.fill()
 
     ctx.font = font(12, 700)
     ctx.fillStyle = INK
-    ctx.fillText(t('render.usageValue', { g: row.games, n: ds.totalGames, pct: pct(row.games, ds.totalGames) }), 872, y + 6)
+    ctx.fillText(
+      t('render.usageValue', { g: row.games, n: bucket.totalGames, pct: pct(row.games, bucket.totalGames) }),
+      872,
+      y + 6
+    )
 
     ctx.font = font(10)
     ctx.fillStyle = MUTED
-    const teamsLabel = t('render.usageTeams', { t: row.teams, n: ds.totalTeams })
+    const teamsLabel = t('render.usageTeams', { t: row.teams, n: bucket.totalTeams })
     ctx.fillText(teamsLabel, width - MARGIN - 6 - ctx.measureText(teamsLabel).width, y + 9)
   })
   return toBlob(canvas)

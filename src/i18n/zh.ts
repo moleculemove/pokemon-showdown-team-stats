@@ -8,7 +8,7 @@
 export const zh = {
   /* ---------- 文档 / 顶栏 ---------- */
   'doc.title': 'Showdown Team Stats · 回放阵容一览',
-  'app.brandSub': 'Pokémon Showdown 回放阵容一览 · Gen 5 OU',
+  'app.brandSub': 'Pokémon Showdown 回放阵容一览 · Gen 1–9',
   'app.langLabel': '语言',
   'app.langAuto': '跟随浏览器语言（当前：{lang}）',
   'app.langAutoOption': '自动（跟随浏览器）',
@@ -38,6 +38,7 @@ export const zh = {
   'app.statGames': '对局',
   'app.statTeams': '队伍',
   'app.statSpecies': '宝可梦',
+  'app.statTiers': '分级',
   'app.statFailed': '失败 {n}',
   'app.fetchRemaining': '抓取剩余 {n} 场',
   'app.fetchAllCached': '回放已全部缓存',
@@ -56,6 +57,12 @@ export const zh = {
   'app.tabUsage': '使用率',
   'app.exporting': '生成中…',
   'app.downloadPage': '下载本页图片',
+
+  /* ---------- 分级（回放格式，如 [Gen 5] OU） ---------- */
+  'tier.label': '分级',
+  'tier.all': '全部',
+  'tier.option': '{name} · {n} 场',
+  'tier.hint': '按回放所在分级分割：切到某个分级后，对局、队伍、使用率都只统计这个分级',
 
   /* ---------- 各视图标题 ---------- */
   'app.headGames': '对局一览',

@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import type { Game } from '../lib/types'
 import { replayUrl } from '../lib/parser'
-import { spriteUrl } from '../lib/render'
+import { shortId, spriteUrl } from '../lib/render'
 import { phaseColor } from '../lib/palette'
 
 defineProps<{ games: Game[]; startIndex: number; phaseOrder: string[] }>()
-
-const shortId = (id: string) => (/^gen5ou-2\d{9}-/.test(id) ? id.slice(0, 16) + '…' : id)
 </script>
 
 <template>
@@ -21,6 +19,7 @@ const shortId = (id: string) => (/^gen5ou-2\d{9}-/.test(id) ? id.slice(0, 16) + 
         <span class="idx">#{{ String(startIndex + i + 1).padStart(2, '0') }}</span>
         <span class="vs">vs {{ g.opp }}</span>
         <span class="grow" />
+        <span class="tier">{{ g.tierName }}</span>
         <span class="badge">{{ g.team }}</span>
       </div>
 

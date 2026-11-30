@@ -13,6 +13,7 @@ import { build } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import fs from 'node:fs'
 import path from 'node:path'
+import { buildSpriteIndex } from './lib/sprite-index.mjs'
 
 const root = process.cwd()
 const outDir = path.join(root, 'dist')
@@ -59,11 +60,12 @@ for (const { src, pre, post } of scriptTags) {
 html = html.replace(/<link rel="modulepreload"[^>]*>/g, '')
 
 /* ---------- 3. sprites as base64 ---------- */
+// 键与 src/lib/sprite-map.json 一致（同一套归一化规则），运行时按 spriteKey(name) 直接取
+const { map: spriteFiles, collisions } = buildSpriteIndex(spriteDir)
 const sprites = {}
-for (const f of fs.readdirSync(spriteDir)) {
-  if (!f.endsWith('.png')) continue
-  const b64 = fs.readFileSync(path.join(spriteDir, f)).toString('base64')
-  sprites[f.slice(0, -4)] = `data:image/png;base64,${b64}`
+for (const [key, file] of Object.entries(spriteFiles)) {
+  const b64 = fs.readFileSync(path.join(spriteDir, file)).toString('base64')
+  sprites[key] = `data:image/png;base64,${b64}`
 }
 const spriteScript = `<script>window.__SPRITES__=${JSON.stringify(sprites)}</script>`
 html = html.replace('</body>', `${spriteScript}\n</body>`)
@@ -74,5 +76,5 @@ const outFile = path.join(finalDir, 'index.html')
 fs.writeFileSync(outFile, html, 'utf8')
 
 const mb = (n) => (n / 1024 / 1024).toFixed(2) + ' MB'
-console.log(`✔ inlined ${Object.keys(sprites).length} sprites`)
+console.log(`✔ inlined ${Object.keys(sprites).length} sprites (${collisions} duplicate keys merged)`)
 console.log(`✔ single file: ${path.relative(root, outFile)}  ${mb(fs.statSync(outFile).size)}`)

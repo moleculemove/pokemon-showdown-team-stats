@@ -8,7 +8,7 @@ import type { MessageKey } from './zh'
 export const en: Record<MessageKey, string> = {
   /* ---------- document / top bar ---------- */
   'doc.title': 'Showdown Team Stats · Lineup overview',
-  'app.brandSub': 'Pokémon Showdown replay lineups · Gen 5 OU',
+  'app.brandSub': 'Pokémon Showdown replay lineups · Gen 1–9',
   'app.langLabel': 'Language',
   'app.langAuto': 'Following browser language (currently {lang})',
   'app.langAutoOption': 'Auto (browser)',
@@ -40,6 +40,7 @@ export const en: Record<MessageKey, string> = {
   'app.statGames': 'games',
   'app.statTeams': 'teams',
   'app.statSpecies': 'species',
+  'app.statTiers': 'tiers',
   'app.statFailed': '{n} failed',
   'app.fetchRemaining': 'Fetch {n} remaining',
   'app.fetchAllCached': 'All replays cached',
@@ -59,6 +60,12 @@ export const en: Record<MessageKey, string> = {
   'app.tabUsage': 'Usage',
   'app.exporting': 'Rendering…',
   'app.downloadPage': 'Download page as image',
+
+  /* ---------- tier (the replay's format, e.g. [Gen 5] OU) ---------- */
+  'tier.label': 'Tier',
+  'tier.all': 'All',
+  'tier.option': '{name} · {n}',
+  'tier.hint': 'Split by the tier each replay was played in: pick one and games, lineups and usage all cover just that tier',
 
   /* ---------- view headings ---------- */
   'app.headGames': 'Games',
