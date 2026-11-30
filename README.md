@@ -38,6 +38,8 @@ npm run build:single # → release/index.html  (the distributable)
 npm run build        # → dist/  (multi-file build, needs a static server)
 ```
 
+The root `index.html` is the Vite entry point only: it points at `/src/main.ts`, which the dev server has to compile, so double-clicking it shows a short notice rather than the app. Use `release/index.html` to actually run it.
+
 ## Usage
 
 ### Creating a list

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Vite dev entry. The double-clickable build lives in release/index.html. -->
+<!-- Vite dev entry: needed by `npm run dev`. The double-clickable build is release/index.html. -->
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
@@ -10,5 +10,31 @@
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
+    <!-- 仅在「直接双击这个开发入口」时显示的说明，样式内联，不依赖打包产物。 -->
+    <div
+      id="dev-hint"
+      hidden
+      style="max-width: 640px; margin: 12vh auto; padding: 0 24px; font: 15px/1.7 -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #2b2f36;"
+    >
+      <h1 style="font-size: 20px; margin: 0 0 12px;">这是开发入口，不是可用的页面</h1>
+      <p style="margin: 0 0 10px; color: #555b66;">
+        这个 <code>index.html</code> 只给 <code>npm run dev</code> 用：它把浏览器指向
+        <code>/src/main.ts</code>，需要 Vite 现场编译 <code>.ts</code> / <code>.vue</code>，
+        所以从磁盘直接打开会是空白页。
+      </p>
+      <p style="margin: 0 0 10px; color: #555b66;">
+        要直接用，请双击 <b>release/index.html</b>（单文件、离线可用）。
+      </p>
+      <p style="margin: 18px 0 0; padding-top: 14px; border-top: 1px solid #e3e6eb; color: #6b7280; font-size: 13px;">
+        This is the development entry; the app itself lives in <b>release/index.html</b>.
+        Run <code>npm run dev</code> to work on it, or <code>npm run build:single</code> to rebuild the single file.
+      </p>
+    </div>
+    <script>
+      // 构建产物里入口脚本已被内联（没有 src 属性），所以这段只在开发入口被直接双击时生效。
+      if (location.protocol === 'file:' && document.querySelector('script[src="/src/main.ts"]')) {
+        document.getElementById('dev-hint').hidden = false
+      }
+    </script>
   </body>
 </html>
