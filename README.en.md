@@ -25,8 +25,8 @@ Fetching, parsing, grouping, counting and rendering all run client-side in the b
 
 ## Quick start
 
-1. Download the repository, or just [`release/index.html`](release/index.html).
-2. Double-click the file.
+1. Download the repository, or just the [`app/`](app/) folder — it holds one `index.html`, which *is* the whole app.
+2. Double-click that `index.html`.
 
 That's it. JS, CSS and all 1,673 sprites are inlined into that one ~2.6 MB HTML file, so it runs from `file://` and offline. Fetching the replays themselves still needs an internet connection.
 
@@ -44,11 +44,11 @@ npm install
 npm run dev           # dev server → http://127.0.0.1:5180
 npm run check         # vue-tsc type check
 npm run sprites:index # regenerate src/lib/sprite-map.json after touching public/sprites
-npm run build:single  # → release/index.html  (the single-file distributable)
+npm run build:single  # → app/index.html  (the single-file distributable)
 npm run build         # → dist/  (multi-file build, needs a static server)
 ```
 
-The root `index.html` is the Vite entry point only: it points at `/src/main.ts`, which the dev server has to compile, so double-clicking it shows a short notice rather than the app. Use `release/index.html` to actually run it.
+The root `index.html` is the Vite entry point only: it points at `/src/main.ts`, which the dev server has to compile, so double-clicking it shows a short notice rather than the app. Use `app/index.html` to actually run it.
 
 ## Usage
 
@@ -168,6 +168,7 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 
 ```text
 .
+├─ app/index.html             # the single-file app — double-click it (`app/` ships on its own)
 ├─ index.html                 # Vite entry (dev only)
 ├─ src/
 │  ├─ main.ts                 # bootstrap
@@ -201,11 +202,10 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 │     └─ palette.ts           # stage colours
 ├─ public/sprites/gen5/       # 1,673 icons covering gen 1–9, embedded at build time
 ├─ scripts/
-│  ├─ build-standalone.mjs    # vite build → inline JS/CSS/sprites → release/index.html
+│  ├─ build-standalone.mjs    # vite build → inline JS/CSS/sprites → app/index.html
 │  ├─ gen-sprite-index.mjs    # regenerate src/lib/sprite-map.json
 │  ├─ lib/sprite-index.mjs    # shared sprite-name → key logic
 │  └─ fetch-sprites.py        # refresh public/sprites/gen5 from Showdown
-├─ release/index.html         # committed single-file build — the thing you double-click
 ├─ docs/                       # screenshots used by this README
 ├─ vite.config.ts
 ├─ tsconfig.json

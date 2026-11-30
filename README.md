@@ -25,8 +25,8 @@
 
 ## 快速开始
 
-1. 下载仓库，或只取 [`release/index.html`](release/index.html)。
-2. 双击打开。
+1. 下载仓库，或只取 [`app/`](app/) 这个文件夹 —— 它只有一份 `index.html`，就是整个应用。
+2. 双击其中的 `index.html`。
 
 就这些。JS、CSS 和全部 1,673 张图标都内联在那一个约 2.6 MB 的 HTML 里，因此可以从 `file://` 直接运行，也能离线使用。抓取回放本身仍然需要联网。
 
@@ -44,11 +44,11 @@ npm install
 npm run dev           # 开发服务器 → http://127.0.0.1:5180
 npm run check         # vue-tsc 类型检查
 npm run sprites:index # 改动 public/sprites 后重建 src/lib/sprite-map.json
-npm run build:single  # → release/index.html（交付用的单文件）
+npm run build:single  # → app/index.html（交付用的单文件）
 npm run build         # → dist/（多文件构建，需要静态服务器）
 ```
 
-根目录的 `index.html` 只是 Vite 入口：它指向 `/src/main.ts`，必须由开发服务器编译，所以直接双击只会看到一句提示，不会显示应用。要实际运行请用 `release/index.html`。
+根目录的 `index.html` 只是 Vite 入口：它指向 `/src/main.ts`，必须由开发服务器编译，所以直接双击只会看到一句提示，不会显示应用。要实际运行请用 `app/index.html`。
 
 ## 使用
 
@@ -168,6 +168,7 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 
 ```text
 .
+├─ app/index.html             # 单文件应用 —— 双击这个（`app/` 可单独分发）
 ├─ index.html                 # Vite 入口（仅开发用）
 ├─ src/
 │  ├─ main.ts                 # 启动
@@ -201,11 +202,10 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 │     └─ palette.ts           # 阶段配色
 ├─ public/sprites/gen5/       # 1,673 张图标，覆盖 Gen 1–9，构建时内联
 ├─ scripts/
-│  ├─ build-standalone.mjs    # vite build → 内联 JS/CSS/图标 → release/index.html
+│  ├─ build-standalone.mjs    # vite build → 内联 JS/CSS/图标 → app/index.html
 │  ├─ gen-sprite-index.mjs    # 重建 src/lib/sprite-map.json
 │  ├─ lib/sprite-index.mjs    # 共用的「图标名 → 键」规则
 │  └─ fetch-sprites.py        # 从 Showdown 刷新 public/sprites/gen5
-├─ release/index.html         # 已提交的单文件构建 —— 双击这个
 ├─ docs/                      # 本 README 使用的截图
 ├─ vite.config.ts
 ├─ tsconfig.json

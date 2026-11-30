@@ -1,5 +1,5 @@
 /**
- * Build the distributable single-file app:  npm run build:single  →  release/index.html
+ * Build the distributable single-file app:  npm run build:single  →  app/index.html
  *
  * Three steps:
  *   1. `vite build` with relative asset paths (output goes to dist/).
@@ -17,7 +17,7 @@ import { buildSpriteIndex } from './lib/sprite-index.mjs'
 
 const root = process.cwd()
 const outDir = path.join(root, 'dist')
-const finalDir = path.join(root, 'release')
+const finalDir = path.join(root, 'app')
 const spriteDir = path.join(root, 'public/sprites/gen5')
 
 await build({
