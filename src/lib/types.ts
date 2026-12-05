@@ -126,10 +126,3 @@ export interface Dataset {
   missing: string[]
   builtAt: number
 }
-
-export interface ImageArtifact {
-  key: string
-  name: string
-  blob: Blob
-  createdAt: number
-}

@@ -65,7 +65,6 @@ export const en: Record<MessageKey, string> = {
   /* ---------- tier (the replay's format, e.g. [Gen 5] OU) ---------- */
   'tier.label': 'Tier',
   'tier.all': 'All',
-  'tier.option': '{name} · {n}',
   'tier.hint': 'Split by the tier each replay was played in: pick one and games, lineups and usage all cover just that tier',
 
   /* ---------- view headings ---------- */
@@ -226,5 +225,10 @@ export const en: Record<MessageKey, string> = {
   'render.exportFailed': 'Failed to export the image',
   'render.fileGames': '{player}_games_p{page}.png',
   'render.fileTeams': '{player}_teams_p{page}.png',
-  'render.fileUsage': '{player}_usage.png'
+  'render.fileUsage': '{player}_usage.png',
+
+  /* ---------- footer ---------- */
+  'foot.title': 'AI disclosure',
+  'foot.body':
+    "This project's code, documentation and UI copy were produced with the help of an AI coding assistant (WorkBuddy); features and results were reviewed by a human. Data comes from third-party public APIs — judge for yourself whether it fits your use."
 }

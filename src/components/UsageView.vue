@@ -29,7 +29,7 @@ const width = (g: number) => {
       <div class="name">
         <img :src="spriteUrl(row.name)" :alt="row.name" loading="lazy" />{{ row.name.replace(/-/g, ' ') }}
       </div>
-      <div><div class="usage-bar" :class="level(row.games)" :style="{ width: width(row.games) }" /></div>
+      <div class="bar"><div class="usage-bar" :class="level(row.games)" :style="{ width: width(row.games) }" /></div>
       <div class="val">{{ t('usage.rowGames', { g: row.games, n: bucket.totalGames, pct: pct(row.games, bucket.totalGames) }) }}</div>
       <div class="teams">{{ t('usage.rowTeams', { t: row.teams, n: bucket.totalTeams }) }}</div>
     </div>

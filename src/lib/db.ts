@@ -50,13 +50,6 @@ const mem = (store: StoreName) => {
   if (!m) memory.set(store, (m = new Map()))
   return m
 }
-let fallback = false
-
-/** 当前是否在用内存兜底（页面可据此提示缓存不会持久化） */
-export function isVolatile(): boolean {
-  return fallback
-}
-
 function keyOf<T>(store: StoreName, value: T, key?: IDBValidKey): IDBValidKey {
   if (key !== undefined) return key
   const field = KEY_PATH[store]
@@ -71,7 +64,6 @@ function tx(db: IDBDatabase, store: StoreName, mode: IDBTransactionMode) {
 export async function getAll<T>(store: StoreName): Promise<T[]> {
   const db = await openDB()
   if (!db) {
-    fallback = true
     return [...mem(store).values()] as T[]
   }
   return new Promise((resolve, reject) => {
@@ -84,7 +76,6 @@ export async function getAll<T>(store: StoreName): Promise<T[]> {
 export async function get<T>(store: StoreName, key: IDBValidKey): Promise<T | undefined> {
   const db = await openDB()
   if (!db) {
-    fallback = true
     return mem(store).get(key) as T | undefined
   }
   return new Promise((resolve, reject) => {
@@ -97,7 +88,6 @@ export async function get<T>(store: StoreName, key: IDBValidKey): Promise<T | un
 export async function put<T>(store: StoreName, value: T, key?: IDBValidKey): Promise<void> {
   const db = await openDB()
   if (!db) {
-    fallback = true
     mem(store).set(keyOf(store, value, key), value)
     return
   }
@@ -112,7 +102,6 @@ export async function put<T>(store: StoreName, value: T, key?: IDBValidKey): Pro
 export async function del(store: StoreName, key: IDBValidKey): Promise<void> {
   const db = await openDB()
   if (!db) {
-    fallback = true
     mem(store).delete(key)
     return
   }
@@ -126,7 +115,6 @@ export async function del(store: StoreName, key: IDBValidKey): Promise<void> {
 export async function clear(store: StoreName): Promise<void> {
   const db = await openDB()
   if (!db) {
-    fallback = true
     mem(store).clear()
     return
   }
@@ -141,7 +129,6 @@ export async function clear(store: StoreName): Promise<void> {
 export async function entries<T>(store: StoreName): Promise<[IDBValidKey, T][]> {
   const db = await openDB()
   if (!db) {
-    fallback = true
     return [...mem(store).entries()] as [IDBValidKey, T][]
   }
   return new Promise((resolve, reject) => {
@@ -161,7 +148,6 @@ export async function entries<T>(store: StoreName): Promise<[IDBValidKey, T][]> 
 export async function delByPrefix(store: StoreName, prefix: string): Promise<number> {
   const db = await openDB()
   if (!db) {
-    fallback = true
     let n = 0
     for (const k of [...mem(store).keys()]) {
       if (String(k).startsWith(prefix)) {
@@ -191,7 +177,6 @@ export async function delByPrefix(store: StoreName, prefix: string): Promise<num
 export async function count(store: StoreName): Promise<number> {
   const db = await openDB()
   if (!db) {
-    fallback = true
     return mem(store).size
   }
   return new Promise((resolve, reject) => {

@@ -181,15 +181,6 @@ export function shortId(id: string): string {
   return id.length > 24 ? id.slice(0, 22) + '…' : id
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxW: number, start = 10, min = 7) {
-  let size = start
-  while (size > min && ctx.measureText(text).width > maxW) {
-    size -= 1
-    ctx.font = font(size)
-  }
-  return size
-}
-
 async function preload(mons: string[][]) {
   const names = new Set<string>()
   for (const list of mons) for (const n of list) names.add(n)
@@ -275,7 +266,7 @@ export async function renderGamesPage(
       ctx.fillText(day, x + CARD_W - 16 - dayW, y + 44)
       ctx.fillStyle = MUTED
     }
-    const metaSize = fitText(ctx, meta, metaW, 10, 8)
+    const metaSize = fitSize(ctx, meta, metaW, 10, 8)
     ctx.font = font(metaSize)
     ctx.fillText(meta, x + 16, y + 44)
 
@@ -341,7 +332,7 @@ export async function renderTeamsPage(
     const ids = team.games.map(shortId).join(' / ')
     ctx.font = font(10)
     ctx.fillStyle = MUTED
-    const idSize = fitText(ctx, ids, CARD_W - 32, 10)
+    const idSize = fitSize(ctx, ids, CARD_W - 32, 10, 7)
     ctx.font = font(idSize)
     ctx.fillText(ids, x + 16, y + TEAM_CARD_H - 36)
 
@@ -350,7 +341,7 @@ export async function renderTeamsPage(
       .join(' · ')
     ctx.font = font(10)
     ctx.fillStyle = '#78848f'
-    const oppSize = fitText(ctx, opps, CARD_W - 32, 10)
+    const oppSize = fitSize(ctx, opps, CARD_W - 32, 10, 7)
     ctx.font = font(oppSize)
     ctx.fillText(opps, x + 16, y + TEAM_CARD_H - 19)
   }

@@ -81,7 +81,6 @@ select {
 .chip .x { opacity: .55; padding: 0 2px; border-radius: 4px; }
 .chip .x:hover { opacity: 1; background: rgba(0,0,0,.08); }
 .chip.hist { border-style: dashed; color: var(--sub); }
-.chip.hist { border-style: dashed; color: var(--sub); }
 
 .panel {
   background: var(--panel);
@@ -112,7 +111,7 @@ select {
 .viewhead .grow { flex: 1; }
 
 /* ---------- 对局 / 队伍卡片 ---------- */
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
 @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
 
 .card {
@@ -121,7 +120,7 @@ select {
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: var(--shadow);
-  padding: 14px 18px 12px;
+  padding: 10px 14px 8px;
   overflow: hidden;
 }
 .card::before {
@@ -130,7 +129,7 @@ select {
 .card.is-repeat::before { background: var(--warm); }
 .card .idx { color: var(--pc, var(--accent)); }
 
-.card-head { display: flex; align-items: center; gap: 10px; }
+.card-head { display: flex; align-items: center; gap: 8px; }
 .card-head .idx { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .3px; }
 .card-head .vs { font-size: 14px; font-weight: 600; }
 .card-head .grow { flex: 1; }
@@ -169,17 +168,23 @@ select {
   background: var(--accent); border-color: var(--accent); color: #fff;
 }
 
-.mons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; }
-.mons figure { margin: 0; text-align: left; }
-.mons img { width: 100%; height: 78px; object-fit: contain; image-rendering: pixelated; }
-.mons figcaption { font-size: 9.5px; color: #606a7a; line-height: 1.35; margin-top: 2px; min-height: 26px; }
+.mons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin-top: 4px; }
+.mons figure { margin: 0; text-align: left; min-width: 0; }
+/* 96px 的图缩到 60~70px：pixelated 在非整数缩放时会直接丢像素（轮廓发毛），交给浏览器平滑 */
+.mons img { width: 100%; height: 64px; object-fit: contain; }
+.mons figcaption {
+  font-size: 9px; color: #606a7a; line-height: 1.3; margin-top: 1px; min-height: 14px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .mons .g { color: #a8b2c2; font-size: 9px; margin-left: 3px; }
 .mons .g.m { color: #6080c4; }
 .mons .g.f { color: #cc688a; }
 
-.card-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 18px; }
+.card-foot { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 10.5px; color: var(--muted); min-height: 16px; }
 .card-foot .grow { flex: 1; }
 .card-foot .phase { max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 长回放 id 不能把卡片撑宽，手机端尤其明显 */
+.card-foot a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 回放日期：等宽数字，别让不同日期把行宽跳来跳去 */
 .when { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -196,15 +201,17 @@ select {
 
 /* ---------- 使用率 ---------- */
 .usage { padding: 18px 22px 22px; }
-.usage-row { display: grid; grid-template-columns: 300px 1fr 150px 70px; align-items: center; gap: 12px; padding: 3px 0; }
-.usage-row img { width: 26px; height: 26px; image-rendering: pixelated; vertical-align: middle; margin-right: 10px; }
-.usage-row .name { font-size: 13px; }
+.usage-row { display: grid; grid-template-columns: minmax(0, 300px) 1fr 150px 70px; align-items: center; gap: 12px; padding: 3px 0; }
+.usage-row img { width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
+.usage-row .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* grid 子项默认 min-width: auto，内容一长就撑破容器、把 1fr 的进度条压成 0 宽 */
+.usage-row .bar { min-width: 0; }
 .usage-bar { height: 16px; border-radius: 6px; background: var(--accent); }
 .usage-bar.mid { background: #7086b0; }
 .usage-bar.low { background: #aab6c8; }
 .usage-row .val { font-size: 12px; font-weight: 700; }
 .usage-row .teams { font-size: 11px; color: var(--muted); text-align: right; }
-.usage-head { display: grid; grid-template-columns: 300px 1fr 150px 70px; gap: 12px; font-size: 11px; color: var(--muted); padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); margin-bottom: 8px; }
+.usage-head { display: grid; grid-template-columns: minmax(0, 300px) 1fr 150px 70px; gap: 12px; font-size: 11px; color: var(--muted); padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); margin-bottom: 8px; }
 
 /* ---------- 分页 ---------- */
 .pager { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
@@ -373,3 +380,46 @@ select {
   transition: color .15s, border-color .15s;
 }
 .lang select:hover { color: var(--ink); border-color: #c8d2e4; }
+
+/* ---------- 窄屏：手机 ---------- */
+@media (max-width: 720px) {
+  .shell { width: calc(100% - 24px); }
+  .content { padding: 14px 0 40px; }
+
+  /* 顶栏允许换行：原来固定 62px 单行，手机上会撑出横向滚动 */
+  .topbar-inner { height: auto; min-height: 54px; padding: 8px 0; flex-wrap: wrap; gap: 8px 10px; }
+  .topbar .spacer { display: none; }
+  .brand span { display: none; }
+  .brand b { font-size: 15px; }
+  .topbar-inner button { padding: 5px 10px; font-size: 12.5px; }
+  .filechips { padding-bottom: 8px; }
+
+  .toolbar { padding: 10px 12px; }
+  .tabs { padding: 4px; }
+  .tab { padding: 6px 12px; }
+  .card { padding: 9px 12px 7px; }
+  .mons img { height: 56px; }
+  .viewhead { flex-wrap: wrap; }
+  .dropzone { padding: 24px 14px; }
+  .empty { padding: 32px 14px; }
+
+  /* 使用率：四栏挤不进手机屏，改成 名字/队伍数 一行、进度条/场次 一行 */
+  .usage { padding: 12px 12px 16px; }
+  .usage-head { display: none; }
+  .usage-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name teams' 'bar val';
+    row-gap: 4px; column-gap: 10px; padding: 7px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .usage-head + .usage-row { border-top: none; padding-top: 2px; }
+  .usage-row .name { grid-area: name; }
+  .usage-row .bar { grid-area: bar; }
+  .usage-row .val { grid-area: val; text-align: right; font-size: 11px; }
+  .usage-row .teams { grid-area: teams; }
+  .usage-bar { height: 12px; }
+
+  .toast { left: 12px; right: 12px; bottom: 12px; text-align: center; }
+  .mask { padding: 5vh 12px 12px; }
+  .modal { max-height: 90vh; }
+}

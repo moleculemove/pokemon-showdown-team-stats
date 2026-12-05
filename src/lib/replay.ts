@@ -1,5 +1,5 @@
 import type { Mon, ReplayRecord, SidePokes } from './types'
-import { REPLAY_HOST } from './parser'
+import { canonId, REPLAY_HOST } from './parser'
 
 /** 单条回放 JSON 的最小结构 */
 interface RawReplay {
@@ -21,9 +21,8 @@ export const CACHE_VERSION = 2
 
 /** 有些链接少了个连字符（如 smogtours-gen5ou987231），优先试补上连字符的那个 */
 function idCandidates(id: string): string[] {
-  const m = /^(smogtours-gen5ou)(\d+)$/.exec(id)
-  if (m) return [`${m[1]}-${m[2]}`, id]
-  return [id]
+  const fixed = canonId(id)
+  return fixed === id ? [id] : [fixed, id]
 }
 
 export async function fetchReplay(id: string, signal?: AbortSignal): Promise<ReplayRecord> {

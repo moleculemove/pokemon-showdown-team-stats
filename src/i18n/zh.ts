@@ -62,7 +62,6 @@ export const zh = {
   /* ---------- 分级（回放格式，如 [Gen 5] OU） ---------- */
   'tier.label': '分级',
   'tier.all': '全部',
-  'tier.option': '{name} · {n} 场',
   'tier.hint': '按回放所在分级分割：切到某个分级后，对局、队伍、使用率都只统计这个分级',
 
   /* ---------- 各视图标题 ---------- */
@@ -212,7 +211,12 @@ export const zh = {
   'render.exportFailed': '导出图片失败',
   'render.fileGames': '{player}_对局_p{page}.png',
   'render.fileTeams': '{player}_队伍_p{page}.png',
-  'render.fileUsage': '{player}_使用率.png'
+  'render.fileUsage': '{player}_使用率.png',
+
+  /* ---------- 页脚 ---------- */
+  'foot.title': 'AI 使用声明',
+  'foot.body':
+    '本项目的代码、文档与界面文案在 AI 编程助手（WorkBuddy）辅助下完成，功能设计与结果经人工核验；数据取自第三方公开接口，请自行判断是否适用于你的用途。'
 }
 
 export type MessageKey = keyof typeof zh

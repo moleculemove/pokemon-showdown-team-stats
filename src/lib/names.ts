@@ -9,14 +9,6 @@ export function normName(raw: string): string {
     .replace(/[^\x21-\x7e]/g, '') // 空格（0x20）与非 ASCII 一并去掉
 }
 
-/** 把「多个玩家名」的输入拆开：换行、逗号、分号、顿号都算分隔符（不拆空格，名字里可能有空格） */
-export function splitNames(text: string): string[] {
-  return text
-    .split(/[\n\r,，;；、]+/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-}
-
 export function uniqueNames(list: string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []

@@ -113,9 +113,6 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   return raw.replace(/\{(\w+)\}/g, (whole, name: string) => (params[name] === undefined ? whole : String(params[name])))
 }
 
-/** 渲染函数里的多语言调用（等价于 t，只是名字更明确） */
-export const tr = t
-
 /** 当前语言的 html lang 值与标题 */
 export function applyDocument() {
   if (typeof document === 'undefined') return

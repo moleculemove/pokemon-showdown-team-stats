@@ -2,9 +2,10 @@
 import { ref } from 'vue'
 import type { Game, Team } from '../lib/types'
 import { replayUrl } from '../lib/parser'
-import { shortId, spriteUrl } from '../lib/render'
+import { shortId } from '../lib/render'
 import { dayLabel } from '../lib/time'
 import { t } from '../i18n'
+import MonGrid from './MonGrid.vue'
 
 const props = defineProps<{ teams: Team[]; games: Game[] }>()
 
@@ -37,16 +38,7 @@ const dayOf = (id: string) => dayLabel(gameOf(id)?.time)
         </span>
       </div>
 
-      <div class="mons">
-        <figure v-for="(m, k) in team.mons" :key="k">
-          <img :src="spriteUrl(m.name)" :alt="m.name" loading="lazy" />
-          <figcaption>
-            {{ m.name.replace(/-/g, ' ') }}<span v-if="m.gender" class="g" :class="m.gender.toLowerCase()">{{
-              m.gender === 'M' ? '♂' : '♀'
-            }}</span>
-          </figcaption>
-        </figure>
-      </div>
+      <MonGrid :mons="team.mons" />
 
       <div class="card-foot">
         <button class="team-toggle" @click="toggle(team.id)">

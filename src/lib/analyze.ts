@@ -257,10 +257,3 @@ export function pct(part: number, total: number): string {
   if (!total) return '0%'
   return ((part / total) * 100).toFixed(1) + '%'
 }
-
-export function phaseStats(ds: Dataset, file: FileRec): { name: string; count: number }[] {
-  return file.phases.map((p) => ({
-    name: p.name,
-    count: ds.overall.games.filter((g) => g.phase === p.name).length
-  }))
-}

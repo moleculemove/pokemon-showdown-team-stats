@@ -1,0 +1,122 @@
+import { reactive, ref } from 'vue'
+import * as db from '../lib/db'
+import { CACHE_VERSION, fetchReplay, pool } from '../lib/replay'
+import { t } from '../i18n'
+import { notify } from './ui'
+import * as stats from './stats'
+import type { FileRec, ReplayRecord } from '../lib/types'
+
+/**
+ * 回放缓存与抓取队列，抓完一批就通知 stats 重算。
+ *
+ * 这里不存 currentId，靠调用方传进来的 isCurrent 回调判断「用户还停在这份清单上吗」，
+ * 免得抓取途中切了清单、结果被写进错误的那一份。
+ */
+export const replays = ref<Map<string, ReplayRecord>>(new Map())
+/** 浏览器里缓存的回放总数（首页用来提示还能清掉多少） */
+export const cachedTotal = ref(0)
+/** 抓取进度：顶部进度条与按钮文案用 */
+export const busy = reactive({ active: false, label: '', done: 0, total: 0 })
+/** 本轮抓取失败的链接 */
+export const failed = ref<string[]>([])
+
+/** 队伍信息为空的记录算没缓存（解析失败或该场没读到任何宝可梦） */
+function hasPokes(rec: ReplayRecord | undefined): boolean {
+  if (!rec) return false
+  return (rec.pokes.p1?.length ?? 0) + (rec.pokes.p2?.length ?? 0) > 0
+}
+
+/** 可直接用的缓存：有队伍，且结构版本对得上（版本不符的记录会重抓一次以补齐字段） */
+export function isCached(rec: ReplayRecord | undefined): boolean {
+  return !!rec && hasPokes(rec) && rec.v === CACHE_VERSION
+}
+
+/** 一份清单里的全部回放链接 */
+export function linksOf(file: FileRec | null): string[] {
+  return file?.phases.flatMap((phase) => phase.links) ?? []
+}
+
+/** 其中已经缓存的条数 */
+export function cachedCountOf(file: FileRec | null): number {
+  return linksOf(file).filter((id) => isCached(replays.value.get(id))).length
+}
+
+/** 把某份清单用到的回放从存储整份读进内存；切清单时调用，直接替换旧表 */
+export async function loadFor(file: FileRec | null) {
+  const map = new Map<string, ReplayRecord>()
+  for (const link of linksOf(file)) {
+    const rec = await db.get<ReplayRecord>('replays', link)
+    if (rec) map.set(link, rec)
+  }
+  replays.value = map
+}
+
+/** 刷新「浏览器里一共缓存了多少条回放」 */
+export async function refreshTotal() {
+  cachedTotal.value = await db.count('replays')
+}
+
+/** 丢弃内存里的回放与进度（缓存被清空、或切到无数据状态时调用） */
+export function reset() {
+  replays.value = new Map()
+  failed.value = []
+  cachedTotal.value = 0
+  busy.active = false
+  busy.label = ''
+  busy.done = 0
+  busy.total = 0
+}
+
+/* ---------------- 抓取 ---------------- */
+/** 抓取任务串行排队：同时只跑一个，避免两次抓取互相覆盖 */
+let chain: Promise<void> = Promise.resolve()
+
+/**
+ * 排队补齐某份清单缺失的回放。
+ * isCurrent 在抓取过程中被反复询问：用户切走之后，结果就不再写进「当前清单」。
+ */
+export function queueFetch(file: FileRec | null, isCurrent: () => boolean = () => true): Promise<void> {
+  const next = chain.then(() => fetchMissing(file, isCurrent)).catch(() => undefined)
+  chain = next
+  return next
+}
+
+async function fetchMissing(file: FileRec | null, isCurrent: () => boolean) {
+  if (!file) return
+  const missing = linksOf(file).filter((id) => !isCached(replays.value.get(id)))
+  if (!missing.length) return
+
+  busy.active = true
+  busy.total = missing.length
+  busy.done = 0
+  busy.label = t('app.fetchLabel')
+  const errors: string[] = []
+
+  await pool(
+    missing,
+    async (id) => {
+      try {
+        const rec = await fetchReplay(id)
+        await db.put('replays', rec)
+        if (isCurrent()) {
+          replays.value.set(id, rec)
+          replays.value = new Map(replays.value)
+        }
+      } catch {
+        errors.push(id)
+      }
+      busy.done++
+    },
+    4
+  )
+
+  busy.active = false
+  await refreshTotal()
+  if (!isCurrent()) return
+
+  failed.value = errors
+  // 有新数据 → 让旧的计算结果失效，再重算当前这份
+  await stats.invalidate()
+  await stats.refresh(file, replays.value)
+  if (errors.length) notify(t('app.toastFetchFailed', { n: errors.length }))
+}
