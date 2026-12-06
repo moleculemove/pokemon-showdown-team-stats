@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-Team and Pokémon usage statistics for a single player, read from a set of replays you pick.
+Team and Pokémon usage statistics for a single player, read from a set of replays you pick, Can be saved as an image.
 
 You still have to choose the replays to count yourself — in practice, recent ones from tournaments.
 
