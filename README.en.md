@@ -158,6 +158,7 @@ Conventions:
 
 ```text
 .
+├─ .github/workflows/pages.yml # GitHub Pages deploy (Actions, serves app/ as the site root)
 ├─ app/index.html             # the single-file app — double-click it (`app/` ships on its own)
 ├─ index.html                 # Vite entry (dev only)
 ├─ src/

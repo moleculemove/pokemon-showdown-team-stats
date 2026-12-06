@@ -160,6 +160,7 @@ npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome�
 
 ```text
 .
+├─ .github/workflows/pages.yml # GitHub Pages 发布（Actions，直接把 app/ 当站点根）
 ├─ app/index.html             # 单文件应用 —— 双击这个（`app/` 可单独分发）
 ├─ index.html                 # Vite 入口（仅开发用）
 ├─ src/
