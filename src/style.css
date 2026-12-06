@@ -338,7 +338,6 @@ select {
 }
 .tags input:focus, .field .tags input[type="text"]:focus { border: none; box-shadow: none; }
 .tags input::-webkit-calendar-picker-indicator { display: none !important; opacity: 0; }
-.tags input::-webkit-calendar-picker-indicator { display: none !important; opacity: 0; }
 .tag {
   display: inline-flex; align-items: center; gap: 2px; max-width: 100%;
   background: var(--accent-soft); border: 1px solid #dbe4f5; color: var(--accent);

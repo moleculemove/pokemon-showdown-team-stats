@@ -22,7 +22,7 @@ export const en: Record<MessageKey, string> = {
   /* ---------- empty state ---------- */
   'app.dropTitle': 'Drop a replay list here, or click to pick a file',
   'app.dropLine1':
-    'Plain .txt, one link per line. A phase heading line (e.g. Mastermind / Last Chance / Seasonal) starts a new group.',
+    'Plain .txt or .csv, one link per line. A phase heading line (e.g. Mastermind / Last Chance / Seasonal) starts a new group.',
   'app.dropLine2':
     'Everything is fetched and computed locally in your browser; replays come from replay.pokemonshowdown.com.',
 
@@ -51,7 +51,7 @@ export const en: Record<MessageKey, string> = {
   'app.clearCache': 'Clear cache',
   'app.clearArtifacts': 'Clear images ({n})',
   'app.noticeRemaining':
-    '{n} replay not fetched yet — stats cover only the {cached} cached one.|{n} replays not fetched yet — stats cover only the {cached} cached ones.',
+    '{n} replay not fetched yet (stats cover the {cached} cached)|{n} replays not fetched yet (stats cover the {cached} cached)',
   'app.warnUnmatched': 'The player name "{names}" was not found in these replays.',
   'app.useListName': 'Match by list name',
 
@@ -80,7 +80,7 @@ export const en: Record<MessageKey, string> = {
   'app.unnamedList': 'Untitled list',
 
   /* ---------- toasts / confirms ---------- */
-  'app.toastPickTxt': 'Please choose a .txt list file',
+  'app.toastPickTxt': 'Please choose a .txt or .csv list file',
   'app.toastNoLinks': 'No replay links found in {name}',
   'app.toastCreated': 'Created "{name}"',
   'app.toastAllDup': 'Those links are all in the list already',
@@ -203,6 +203,7 @@ export const en: Record<MessageKey, string> = {
   'common.close': 'Close',
   'common.cancel': 'Cancel',
   'common.listSep': ', ',
+  'common.ungrouped': 'Ungrouped',
   'common.games': '{n} game|{n} games',
   'common.teams': '{n} team|{n} teams',
   'common.pages': '{pages} page|{pages} pages',

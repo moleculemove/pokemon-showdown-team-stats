@@ -2,9 +2,9 @@
 
 [中文](README.md) | **English**
 
-Turn a list of **Pokémon Showdown** replay links into a lineup overview and usage statistics. The whole app is one HTML file: nothing to install, no server, and no data leaves the browser.
+Turn a list of **Pokémon Showdown** replay links into a lineup overview and usage statistics. The whole app is one HTML file: nothing to install and no server; lists and statistics are computed locally and never uploaded — only *New / Add from fulllifegames.com* sends your query to that third-party public API.
 
-A list can be a local `.txt` (one link per line, optional stage headers), or you can let *New from fulllifegames.com* find the links for a player and tier. The app then fetches each replay, reads which six Pokémon the chosen player brought, groups identical lineups into teams, and renders three visual summaries you can export as PNG. Replays from **any generation (1–9) and any tier** can be mixed in one list: every replay carries its own tier, and the statistics can be split by it.
+A list can be a local `.txt` or `.csv` (one link per line, optional stage headers), or you can let *New from fulllifegames.com* find the links for a player and tier. The app then fetches each replay, reads which six Pokémon the chosen player brought, groups identical lineups into teams, and renders three visual summaries you can export as PNG. Replays from **any generation (1–9) and any tier** can be mixed in one list: every replay carries its own tier, and the statistics can be split by it.
 
 Fetching, parsing, grouping, counting and rendering all run client-side in the browser, and results are cached in IndexedDB.
 
@@ -28,9 +28,9 @@ Fetching, parsing, grouping, counting and rendering all run client-side in the b
 1. Download the repository, or just the [`app/`](app/) folder — it holds one `index.html`, which *is* the whole app.
 2. Double-click that `index.html`.
 
-That's it. JS, CSS and all 1,673 sprites are inlined into that one ~2.6 MB HTML file, so it runs from `file://` and offline. Fetching the replays themselves still needs an internet connection.
+That's it. JS, CSS and all 1,673 sprite files (1,671 unique keys after normalisation; 2 duplicate forme names merged) are inlined into that one ~2.6 MB HTML file, so it runs from `file://` and offline. Fetching the replays themselves still needs an internet connection.
 
-The sprite set is Showdown's `gen5` folder, which in practice covers **every species from gen 1 to gen 9** (newer species and formes included), so a mixed-generation list renders completely.
+The sprite set is Showdown's `gen5` folder and covers **the vast majority of species and formes**; the handful of unreleased formes missing from it fall back to a grey placeholder, so a mixed-generation list still renders completely.
 
 > Sprites are inlined because under `file://` an image loaded from a relative path taints the `<canvas>` it is drawn into, and `canvas.toBlob()` then throws a `SecurityError`. Base64 data URLs do not taint the canvas, so PNG export keeps working.
 
@@ -48,7 +48,7 @@ npm run build:single  # → app/index.html  (the single-file distributable)
 npm run build         # → dist/  (multi-file build, needs a static server)
 ```
 
-The root `index.html` is the Vite entry point only: it points at `/src/main.ts`, which the dev server has to compile, so double-clicking it shows a short notice rather than the app. Use `app/index.html` to actually run it.
+The root `index.html` is the Vite entry point only: it points at `/src/main.ts`, which the dev server has to compile, so double-clicking it shows a short developer notice rather than the app. Use `app/index.html` to actually run it.
 
 ## Usage
 
@@ -58,7 +58,7 @@ Three ways in, and all can be extended later:
 
 | Method | How |
 | --- | --- |
-| **Upload list** | Drag a `.txt` onto the window, or click *Upload list*. |
+| **Upload list** | Drag a `.txt` (`.csv` is accepted too) onto the window, or click *Upload list*. |
 | **Paste links** | Click *New from links*, type a list name, paste URLs. |
 | **New from fulllifegames.com** | Click *New from fulllifegames.com*, give player + tier (+ optional dates) and let [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) find the links. |
 
@@ -110,7 +110,7 @@ If none of the given names match anything, the app says so and offers a one-clic
 - **Lineups** — one card per distinct team, collapsed replay list per card (click to expand, each game dated), 12 teams per page.
 - **Usage** — usage rate per Pokémon, ranked, with a "number of teams" column as a secondary reading.
 
-Each tab has a *Download page as PNG* button that renders the current page with the same layout (two-column cards, or the usage bar chart) — the dates on game cards are drawn in too — and keeps the file in IndexedDB so it can be downloaded again.
+Each tab has a *Download page as PNG* button that renders the current page with the same layout (two-column cards, or the usage bar chart) — the dates on game cards are drawn in too — and keeps a copy in IndexedDB, which *Clear downloads* removes.
 
 ### Tiers
 
@@ -119,9 +119,9 @@ Every replay states the format it was played in (`formatid` / `format` in the re
 - Game and team cards carry a tier badge; a team that shows up in more than one tier lists them all.
 - As soon as a list contains more than one tier, a tier strip appears under the tabs: *All* plus one chip per tier with its game count.
 - Picking a tier re-computes everything for that subset — games, teams and usage all use that tier's game count as the denominator, and team numbering restarts inside the tier (`T01`… per tier).
-- Exported PNGs follow the selection: the tier name goes into the header and the tier id into the filename (`ABR_usage_gen3ou.png`).
+- Exported PNGs follow the selection: the tier name goes into the header and the tier id into the filename (`ABR_usage_gen3ou.png` in the English UI, `ABR_使用率_gen3ou.png` in Chinese).
 
-Tiers are read from the replay itself, never guessed from species, so a gen 5 OU game and a gen 9 UU game never get mixed up even if the same six Pokémon appear in both.
+Tiers are taken from the replay itself where available (falling back to the link), never guessed from species, so a gen 5 OU game and a gen 9 UU game never get mixed up even if the same six Pokémon appear in both.
 
 ### What counts as "the same team"
 
@@ -160,7 +160,7 @@ Conventions:
 | Per-list results (games / teams / usage) | IndexedDB `computed` | *Clear cache* |
 | Exported PNGs | IndexedDB `images` | *Clear downloads (N)* |
 
-Removing a list chip deletes only the list itself — **its fetched replays and computed results stay cached**. With no list selected (the landing page) the *Past queries* panel appears: restore a list, or clear just the replays it owns, and the *History (N)* chip in the top bar brings you back there at any time. *Clear all* deletes replays, computed results and history together; replays still used by another list are never removed.
+Removing a list chip deletes only the list itself — **its fetched replays and computed results stay cached**. With no list selected (the landing page) the *Past queries* panel appears: restore a list, or clear just the replays it owns, and the *History (N)* chip in the top bar brings you back there at any time. *Clear all* deletes **every** cached replay (including ones another list still uses), all computed results and the history; the saved lists themselves are left alone. To clear only a past query's own replays while keeping shared ones, use *Clear cache* on that history entry.
 
 Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, and switching lists loads only that list's replays. Fetches are queued one list at a time so two imports can't overwrite each other.
 
@@ -172,12 +172,22 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 ├─ index.html                 # Vite entry (dev only)
 ├─ src/
 │  ├─ main.ts                 # bootstrap
-│  ├─ App.vue                 # state: lists / player / fetching / paging / export
+│  ├─ App.vue                 # UI shell: paging / dialogs / export
+│  ├─ env.d.ts                # Vite client types and .vue module declarations
 │  ├─ style.css
+│  ├─ stores/
+│  │  ├─ files.ts             # lists and their history records
+│  │  ├─ replays.ts           # replay cache and fetch queue
+│  │  ├─ session.ts           # open / switch list orchestration
+│  │  ├─ stats.ts             # derived statistics and tier selection
+│  │  └─ ui.ts                # global toast
 │  ├─ components/
 │  │  ├─ GamesView.vue        # game cards
 │  │  ├─ TeamsView.vue        # team cards with collapsible replay lists
 │  │  ├─ UsageView.vue        # usage bars
+│  │  ├─ ViewHead.vue         # shared header for the three views
+│  │  ├─ MonGrid.vue          # six-sprite grid
+│  │  ├─ HistoryPanel.vue     # past queries and cache cleanup on the landing page
 │  │  ├─ Pager.vue
 │  │  ├─ Modal.vue
 │  │  ├─ PickerDialog.vue     # new list / append, with de-duplication preview
@@ -190,8 +200,9 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 │  │  └─ en.ts                # English
 │  └─ lib/
 │     ├─ types.ts             # shared data model (Game / Team / Bucket / Dataset)
+│     ├─ cache.ts             # key contract for the derived-statistics cache
 │     ├─ parser.ts            # list parsing (stages + links, de-duplicated)
-│     ├─ replay.ts            # replay fetching, id repair, |player| / |poke| / |switch| parsing
+│     ├─ replay.ts            # replay fetching, id repair, |player| / |poke| / |switch| / |drag| parsing
 │     ├─ analyze.ts           # per-tier grouping, team dedupe, usage, player resolution
 │     ├─ tier.ts              # tier id / display name from a replay
 │     ├─ names.ts             # player-name normalisation
@@ -199,14 +210,16 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 │     ├─ sprite-map.json      # generated: species key → sprite file (npm run sprites:index)
 │     ├─ scout.ts             # ReplayScouter API client (player + tier + dates → links)
 │     ├─ db.ts                # IndexedDB wrapper (falls back to memory)
+│     ├─ time.ts              # timestamp formatting (UI and export)
 │     └─ palette.ts           # stage colours
-├─ public/sprites/gen5/       # 1,673 icons covering gen 1–9, embedded at build time
+├─ public/sprites/gen5/       # 1,673 sprite files (1,671 unique keys), embedded at build time
 ├─ scripts/
 │  ├─ build-standalone.mjs    # vite build → inline JS/CSS/sprites → app/index.html
 │  ├─ gen-sprite-index.mjs    # regenerate src/lib/sprite-map.json
 │  ├─ lib/sprite-index.mjs    # shared sprite-name → key logic
-│  └─ fetch-sprites.py        # refresh public/sprites/gen5 from Showdown
-├─ docs/                       # screenshots used by this README
+│  ├─ fetch-sprites.py        # refresh public/sprites/gen5 from Showdown
+│  └─ temp-open-port.ps1      # temporarily allow a LAN port (debugging)
+├─ docs/                      # screenshots used by this README
 ├─ vite.config.ts
 ├─ tsconfig.json
 └─ package.json

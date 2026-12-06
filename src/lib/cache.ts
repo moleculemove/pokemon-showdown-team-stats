@@ -17,7 +17,11 @@ export function computedKey(fileId: string, updatedAt: number, playerKeys: strin
   return `${COMPUTED_PREFIX}::${fileId}::${updatedAt}::${playerKeys.join('+')}`
 }
 
-/** 某份清单的全部派生缓存前缀（清单被移除、要回收它的缓存时用） */
+/**
+ * 某份清单的全部派生缓存前缀。
+ * 目前只在 clearHistoryCache（历史清单的「清除缓存」）里用作 delByPrefix 的范围；
+ * 移除清单本身（files.remove）不回收 computed，缓存会留到「全部清除」。
+ */
 export function filePrefix(fileId: string): string {
   return `${COMPUTED_PREFIX}::${fileId}::`
 }

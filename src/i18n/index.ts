@@ -113,6 +113,11 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   return raw.replace(/\{(\w+)\}/g, (whole, name: string) => (params[name] === undefined ? whole : String(params[name])))
 }
 
+/** 阶段名展示：解析时没有阶段标题的行组存的是空名（保证 fileId 与界面语言无关），到这里再补文案 */
+export function phaseLabel(name: string): string {
+  return name || t('common.ungrouped')
+}
+
 /** 当前语言的 html lang 值与标题 */
 export function applyDocument() {
   if (typeof document === 'undefined') return

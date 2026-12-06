@@ -4,6 +4,7 @@ import { replayUrl } from '../lib/parser'
 import { shortId } from '../lib/render'
 import { phaseColor } from '../lib/palette'
 import { dayLabel } from '../lib/time'
+import { phaseLabel } from '../i18n'
 import MonGrid from './MonGrid.vue'
 
 defineProps<{ games: Game[]; startIndex: number; phaseOrder: string[] }>()
@@ -31,7 +32,7 @@ defineProps<{ games: Game[]; startIndex: number; phaseOrder: string[] }>()
         <a :href="replayUrl(g.linkId)" target="_blank" rel="noreferrer">{{ shortId(g.linkId) }}</a>
         <span v-if="g.time" class="when">{{ dayLabel(g.time) }}</span>
         <span class="grow" />
-        <span class="phase">{{ g.phase }}</span>
+        <span class="phase">{{ phaseLabel(g.phase) }}</span>
       </div>
     </article>
   </div>

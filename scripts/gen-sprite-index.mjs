@@ -7,9 +7,11 @@
  * 构建脚本自己也会用同一份逻辑算键，所以这张表主要给开发模式（不走内联）用。
  */
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { buildSpriteIndex, writeSpriteIndex } from './lib/sprite-index.mjs'
 
-const root = process.cwd()
+// 以脚本所在目录为基准推导项目根，确保从任意目录运行都写对位置。
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dir = path.join(root, 'public/sprites/gen5')
 const { map, collisions } = buildSpriteIndex(dir)
 const out = writeSpriteIndex(root, map)

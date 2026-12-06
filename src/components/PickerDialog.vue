@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Modal from './Modal.vue'
 import TagInput from './TagInput.vue'
 import { canonId, parseList } from '../lib/parser'
+import { fold } from '../lib/names'
 import { t } from '../i18n'
 import type { PhaseRec } from '../lib/types'
 
@@ -60,7 +61,7 @@ async function loadFile(list: FileList | null) {
 }
 
 function addSuggestion(name: string) {
-  if (players.value.some((n) => n.toLowerCase() === name.toLowerCase())) return
+  if (players.value.some((n) => fold(n) === fold(name))) return
   players.value = [...players.value, name]
 }
 </script>

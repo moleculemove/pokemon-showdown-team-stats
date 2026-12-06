@@ -2,9 +2,9 @@
 
 **中文** | [English](README.en.md)
 
-把一串 **Pokémon Showdown** 回放链接变成阵容一览与使用率统计。整个应用是一个 HTML 文件：不需要安装、不需要服务端，数据不离开浏览器。
+把一串 **Pokémon Showdown** 回放链接变成阵容一览与使用率统计。整个应用是一个 HTML 文件：不需要安装、不需要服务端；清单与统计都在本地完成，不上传服务器，只有使用 *从 fulllifegames.com 新建 / 追加* 时才会把查询条件发给该第三方公开接口。
 
-清单可以是本地 `.txt`（每行一条链接，可带阶段标题行），也可以让 *从 fulllifegames.com 新建* 按玩家与分级直接取回链接。之后应用逐条抓取回放，读出目标玩家每场带上的 6 只宝可梦，把相同阵容归并成一支队伍，并渲染三种可视结果，可导出为 PNG。**Gen 1–9、任意分级**的回放可以混在同一份清单里：每条回放自带分级，统计可按分级切分。
+清单可以是本地 `.txt` 或 `.csv`（每行一条链接，可带阶段标题行），也可以让 *从 fulllifegames.com 新建* 按玩家与分级直接取回链接。之后应用逐条抓取回放，读出目标玩家每场带上的 6 只宝可梦，把相同阵容归并成一支队伍，并渲染三种可视结果，可导出为 PNG。**Gen 1–9、任意分级**的回放可以混在同一份清单里：每条回放自带分级，统计可按分级切分。
 
 抓取、解析、归并、计数、渲染全部在浏览器本地完成，结果缓存在 IndexedDB 中。
 
@@ -28,9 +28,9 @@
 1. 下载仓库，或只取 [`app/`](app/) 这个文件夹 —— 它只有一份 `index.html`，就是整个应用。
 2. 双击其中的 `index.html`。
 
-就这些。JS、CSS 和全部 1,673 张图标都内联在那一个约 2.6 MB 的 HTML 里，因此可以从 `file://` 直接运行，也能离线使用。抓取回放本身仍然需要联网。
+就这些。JS、CSS 和全部 1,673 个图标文件（归一化后 1,671 个唯一键，2 处同名形态已合并）都内联在那一个约 2.6 MB 的 HTML 里，因此可以从 `file://` 直接运行，也能离线使用。抓取回放本身仍然需要联网。
 
-图标取自 Showdown 的 `gen5` 目录，实际覆盖 **Gen 1–9 的全部种类与形态**，混世代清单也能完整显示。
+图标取自 Showdown 的 `gen5` 目录，覆盖**绝大多数种类与形态**；极少数图集里没有的未实装形态用灰色占位图标，混世代清单也能完整显示。
 
 > 图标之所以内联，是因为在 `file://` 下，相对路径加载的图片会污染 `<canvas>`，随后 `canvas.toBlob()` 会抛 `SecurityError`；base64 data URL 不会，导出 PNG 才能继续工作。
 
@@ -48,7 +48,7 @@ npm run build:single  # → app/index.html（交付用的单文件）
 npm run build         # → dist/（多文件构建，需要静态服务器）
 ```
 
-根目录的 `index.html` 只是 Vite 入口：它指向 `/src/main.ts`，必须由开发服务器编译，所以直接双击只会看到一句提示，不会显示应用。要实际运行请用 `app/index.html`。
+根目录的 `index.html` 只是 Vite 入口：它指向 `/src/main.ts`，必须由开发服务器编译，所以直接双击只会看到一段开发入口说明，不会显示应用。要实际运行请用 `app/index.html`。
 
 ## 使用
 
@@ -58,7 +58,7 @@ npm run build         # → dist/（多文件构建，需要静态服务器）
 
 | 方式 | 操作 |
 | --- | --- |
-| **上传清单** | 把 `.txt` 拖进窗口，或点 *上传清单*。 |
+| **上传清单** | 把 `.txt`（也接受 `.csv`）拖进窗口，或点 *上传清单*。 |
 | **粘贴链接** | 点 *粘贴链接新建*，填清单名，粘贴链接。 |
 | **从 fulllifegames.com 新建** | 点 *从 fulllifegames.com 新建*，给玩家、分级（可选日期），由 [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) 找链接。 |
 
@@ -110,7 +110,7 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 - **队伍一览** — 每支不同阵容一张卡片，卡片内可展开该队伍的全部回放（每场都带日期），每页 12 支。
 - **使用率** — 按宝可梦列出使用率并排名，附「队伍数」作为次要指标。
 
-每个视图都有 *下载本页图片*：按与当前页相同的版式（双列卡片或使用率条形图）渲染，对局卡片上的日期也会一并画进去；文件同时存进 IndexedDB，之后可以再下载一次。
+每个视图都有 *下载本页图片*：按与当前页相同的版式（双列卡片或使用率条形图）渲染，对局卡片上的日期也会一并画进去；同时留一份在 IndexedDB 里，可用 *清除下载产物* 统一清理。
 
 ### 分级
 
@@ -119,9 +119,9 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 - 对局卡片与队伍卡片带分级徽标；同一支队伍出现在多个分级时会全部列出。
 - 清单里一旦超过一个分级，标签页下方会出现分级条：*全部* 加上每个分级一枚胶囊，并显示各自场次。
 - 选中某个分级后，一切都按该子集重算——对局、队伍、使用率都以这个分级的对局数为分母，队伍编号也在分级内重新从 `T01` 开始。
-- 导出的 PNG 跟随当前选择：分级名进标题，分级 id 进文件名（`ABR_usage_gen3ou.png`）。
+- 导出的 PNG 跟随当前选择：分级名进标题，分级 id 进文件名（英文界面 `ABR_usage_gen3ou.png`，中文界面 `ABR_使用率_gen3ou.png`）。
 
-分级始终读自回放本身，不从宝可梦反推，所以 Gen 5 OU 与 Gen 9 UU 即使出现同样的 6 只也不会混在一起。
+分级优先读自回放本身，不从宝可梦反推，所以 Gen 5 OU 与 Gen 9 UU 即使出现同样的 6 只也不会混在一起。
 
 ### 「同一支队伍」怎么算
 
@@ -160,7 +160,7 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 | 单份清单的结果（对局 / 队伍 / 使用率） | IndexedDB `computed` | *清除缓存* |
 | 导出的 PNG | IndexedDB `images` | *清除下载产物 (N)* |
 
-点掉清单胶囊只会删除这份清单本身，**已抓取的回放与计算结果仍然留在缓存里**。没有选中任何清单时（首页）会列出「历史查询」：可以一键恢复清单，或只清掉它独占的回放缓存；顶栏的 *历史 N* 胶囊随时能回到这个页面。「全部清除」会把回放、计算结果与历史记录一起删掉，仍被其它清单使用的回放不会被误删。
+点掉清单胶囊只会删除这份清单本身，**已抓取的回放与计算结果仍然留在缓存里**。没有选中任何清单时（首页）会列出「历史查询」：可以一键恢复清单，或只清掉它独占的回放缓存；顶栏的 *历史 N* 胶囊随时能回到这个页面。「全部清除」会删掉**所有**回放缓存（包括仍被其它清单使用的）、计算结果与历史记录，保存的清单本身不动；只想清掉某份历史清单独占的回放、保留共享部分，请用那条历史上的「清除缓存」。
 
 同一份清单重新上传会复用同一个 `fileId`，不会产生重复；切换清单只加载该清单的回放。抓取按清单排队，两次导入不会互相覆盖。
 
@@ -172,12 +172,22 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 ├─ index.html                 # Vite 入口（仅开发用）
 ├─ src/
 │  ├─ main.ts                 # 启动
-│  ├─ App.vue                 # 状态：清单 / 玩家 / 抓取 / 分页 / 导出
+│  ├─ App.vue                 # 界面骨架：分页 / 弹窗 / 导出
+│  ├─ env.d.ts                # Vite 客户端类型与 .vue 模块声明
 │  ├─ style.css
+│  ├─ stores/
+│  │  ├─ files.ts             # 清单与历史存档
+│  │  ├─ replays.ts           # 回放缓存与抓取队列
+│  │  ├─ session.ts           # 打开 / 切换清单的调用顺序
+│  │  ├─ stats.ts             # 派生统计与分级选择
+│  │  └─ ui.ts                # 全局轻提示
 │  ├─ components/
 │  │  ├─ GamesView.vue        # 对局卡片
 │  │  ├─ TeamsView.vue        # 队伍卡片，回放列表可折叠
 │  │  ├─ UsageView.vue        # 使用率条形图
+│  │  ├─ ViewHead.vue         # 三个视图共用的标题栏
+│  │  ├─ MonGrid.vue          # 六只宝可梦的精灵网格
+│  │  ├─ HistoryPanel.vue     # 首页的历史查询与缓存清理
 │  │  ├─ Pager.vue
 │  │  ├─ Modal.vue
 │  │  ├─ PickerDialog.vue     # 新建 / 追加，带去重预览
@@ -190,8 +200,9 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 │  │  └─ en.ts                # 英文
 │  └─ lib/
 │     ├─ types.ts             # 共享数据模型（Game / Team / Bucket / Dataset）
+│     ├─ cache.ts             # 派生统计缓存的 key 约定
 │     ├─ parser.ts            # 清单解析（阶段 + 链接，去重）
-│     ├─ replay.ts            # 抓取回放、修正 id、解析 |player| / |poke| / |switch|
+│     ├─ replay.ts            # 抓取回放、修正 id、解析 |player| / |poke| / |switch| / |drag|
 │     ├─ analyze.ts           # 按分级分组、阵容去重、使用率、玩家解析
 │     ├─ tier.ts              # 从回放得到分级 id 与显示名
 │     ├─ names.ts             # 玩家名归一化
@@ -199,13 +210,15 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 │     ├─ sprite-map.json      # 生成物：种类键 → 图标文件（npm run sprites:index）
 │     ├─ scout.ts             # ReplayScouter 客户端（玩家 + 分级 + 日期 → 链接）
 │     ├─ db.ts                # IndexedDB 封装（不可用时降级到内存）
+│     ├─ time.ts              # 时间戳格式化（界面与导出共用）
 │     └─ palette.ts           # 阶段配色
-├─ public/sprites/gen5/       # 1,673 张图标，覆盖 Gen 1–9，构建时内联
+├─ public/sprites/gen5/       # 1,673 个图标文件（1,671 个唯一键），构建时内联
 ├─ scripts/
 │  ├─ build-standalone.mjs    # vite build → 内联 JS/CSS/图标 → app/index.html
 │  ├─ gen-sprite-index.mjs    # 重建 src/lib/sprite-map.json
 │  ├─ lib/sprite-index.mjs    # 共用的「图标名 → 键」规则
-│  └─ fetch-sprites.py        # 从 Showdown 刷新 public/sprites/gen5
+│  ├─ fetch-sprites.py        # 从 Showdown 刷新 public/sprites/gen5
+│  └─ temp-open-port.ps1      # 临时放行局域网端口（调试用）
 ├─ docs/                      # 本 README 使用的截图
 ├─ vite.config.ts
 ├─ tsconfig.json

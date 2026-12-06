@@ -39,15 +39,21 @@ export async function boot() {
   if (!currentId.value && files.files.value.length) await selectFile(files.files.value[0].id)
 }
 
+/** 切清单令牌：快速连点时，只让最后一次的异步结果落盘，避免旧清单覆盖新清单 */
+let selectSeq = 0
+
 /** 打开某份清单：读回放缓存 → 算统计 → 缺的顺手在后台补抓 */
 export async function selectFile(id: string) {
+  const seq = ++selectSeq
   currentId.value = id
   stats.reset()
   replays.failed.value = []
   const file = current.value
   await replays.loadFor(file)
+  if (seq !== selectSeq) return
   if (!file) return
   await stats.refresh(file, replays.replays.value)
+  if (seq !== selectSeq) return
   if (replays.linksOf(file).some((link) => !replays.isCached(replays.replays.value.get(link)))) {
     void replays.queueFetch(file, () => currentId.value === file.id)
   }

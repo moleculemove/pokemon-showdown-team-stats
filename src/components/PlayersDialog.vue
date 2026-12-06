@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import Modal from './Modal.vue'
 import TagInput from './TagInput.vue'
+import { fold } from '../lib/names'
 import { t } from '../i18n'
 
 const props = defineProps<{
@@ -13,7 +14,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; save: [names: string[]] }>()
 
 const names = ref<string[]>([...props.players])
-const has = (name: string) => names.value.some((n) => n.toLowerCase() === name.toLowerCase())
+const has = (name: string) => names.value.some((n) => fold(n) === fold(name))
 
 const summary = computed(() => t('players.summary', { n: names.value.length }))
 

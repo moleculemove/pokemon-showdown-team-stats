@@ -20,7 +20,7 @@ let dbPromise: Promise<IDBDatabase | null> | null = null
 
 function openDB(): Promise<IDBDatabase | null> {
   if (dbPromise) return dbPromise
-  dbPromise = new Promise((resolve) => {
+  dbPromise = new Promise<IDBDatabase | null>((resolve) => {
     let req: IDBOpenDBRequest
     try {
       req = indexedDB.open(DB_NAME, DB_VERSION)
@@ -39,6 +39,10 @@ function openDB(): Promise<IDBDatabase | null> {
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => resolve(null)
     req.onblocked = () => resolve(null)
+  }).then((db) => {
+    // 打开失败（被占用 / file:// 下禁用）不缓存结果，允许后续调用重试；成功则继续复用
+    if (!db) dbPromise = null
+    return db
   })
   return dbPromise
 }
@@ -53,8 +57,12 @@ const mem = (store: StoreName) => {
 function keyOf<T>(store: StoreName, value: T, key?: IDBValidKey): IDBValidKey {
   if (key !== undefined) return key
   const field = KEY_PATH[store]
-  if (field && value && typeof value === 'object') return (value as Record<string, unknown>)[field] as IDBValidKey
-  return undefined as unknown as IDBValidKey
+  if (!field) throw new Error(`${store} 分区必须显式传入 key`)
+  if (!value || typeof value !== 'object') throw new Error(`${store} 记录不是对象，缺少主键 ${field}`)
+  const k = (value as Record<string, unknown>)[field]
+  // 主键缺失时直接抛错，避免内存模式把值塞进 undefined 键后静默丢失
+  if (typeof k !== 'string' && typeof k !== 'number') throw new Error(`${store} 记录缺少有效主键 ${field}`)
+  return k
 }
 
 function tx(db: IDBDatabase, store: StoreName, mode: IDBTransactionMode) {
@@ -195,4 +203,14 @@ export async function clearComputation(): Promise<void> {
 /** 清除「下载产物」：浏览器里留存的 PNG 图片 */
 export async function clearImages(): Promise<void> {
   await clear('images')
+}
+
+/** 只保留最近 keep 张导出图，返回删掉的条数（PNG 无限堆积会触发 QuotaExceededError） */
+export async function pruneImages(keep = 50): Promise<number> {
+  const rows = await entries<{ createdAt: number }>('images')
+  if (rows.length <= keep) return 0
+  const sorted = rows.slice().sort((a, b) => (b[1].createdAt ?? 0) - (a[1].createdAt ?? 0))
+  const extra = sorted.slice(keep)
+  for (const [key] of extra) await del('images', key)
+  return extra.length
 }

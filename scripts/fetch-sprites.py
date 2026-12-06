@@ -1,6 +1,6 @@
 """Refresh the gen5 sprite set used by the app (public/sprites/gen5).
 
-    python scripts/fetch_sprites.py
+    python scripts/fetch-sprites.py
 
 Only needed if the bundled icons go missing or new formes show up on Showdown.
 The build embeds whatever is in public/sprites/gen5 as base64, so re-run

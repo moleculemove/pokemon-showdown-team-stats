@@ -216,6 +216,7 @@ function buildBucket(id: string, name: string, source: Game[]): Bucket {
       team = {
         id: 'T' + String(teamMap.size + 1).padStart(2, '0'),
         key,
+        // 按种类名排序，让同一支队伍在不同场次/不同页面上的排列稳定；站位顺序不保留
         mons: g.mons.slice().sort((a, b) => a.name.localeCompare(b.name)),
         games: [],
         tiers: []

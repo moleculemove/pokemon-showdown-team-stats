@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { fold } from '../lib/names'
 
 /**
  * 标签输入框：输入内容后按回车确定成一个 ID，每个 ID 都能单独删除。
@@ -24,8 +25,8 @@ const items = computed(() => props.modelValue)
 function push(value: string) {
   const v = value.trim()
   if (!v) return
-  const key = v.toLowerCase()
-  if (items.value.some((x) => x.toLowerCase() === key)) return
+  const key = fold(v)
+  if (items.value.some((x) => fold(x) === key)) return
   emit('update:modelValue', [...items.value, v])
 }
 

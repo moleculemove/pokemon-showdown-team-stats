@@ -21,7 +21,7 @@ export const zh = {
 
   /* ---------- 空状态 ---------- */
   'app.dropTitle': '把回放清单拖进来，或点击选择文件',
-  'app.dropLine1': '支持 .txt：每行一个链接，出现阶段标题行即可分组（如 Mastermind / Last Chance / Seasonal）。',
+  'app.dropLine1': '支持 .txt / .csv：每行一个链接，出现阶段标题行即可分组（如 Mastermind / Last Chance / Seasonal）。',
   'app.dropLine2': '数据全部在本机浏览器里抓取与计算，回放来自 replay.pokemonshowdown.com。',
 
   /* ---------- 工具条 ---------- */
@@ -77,7 +77,7 @@ export const zh = {
   'app.unnamedList': '未命名清单',
 
   /* ---------- 提示 / 确认 ---------- */
-  'app.toastPickTxt': '请选择 .txt 清单文件',
+  'app.toastPickTxt': '请选择 .txt 或 .csv 清单文件',
   'app.toastNoLinks': '{name} 里没找到回放链接',
   'app.toastCreated': '已创建「{name}」',
   'app.toastAllDup': '这些链接都已经在清单里了',
@@ -192,6 +192,7 @@ export const zh = {
   'common.close': '关闭',
   'common.cancel': '取消',
   'common.listSep': '、',
+  'common.ungrouped': '未分组',
   'common.games': '{n} 场',
   'common.teams': '{n} 支',
   'common.pages': '{pages} 页',

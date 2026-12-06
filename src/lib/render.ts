@@ -1,10 +1,9 @@
 import type { Bucket, Game, Team } from './types'
 import { pct } from './analyze'
-import { replayUrl } from './parser'
 import { phaseColor } from './palette'
 import { dayLabel } from './time'
 import spriteMap from './sprite-map.json'
-import { t } from '../i18n'
+import { phaseLabel, t } from '../i18n'
 
 /* ---------------- 常量（与页面 CSS 保持一致的视觉比例） ---------------- */
 const SPRITE = 96
@@ -27,7 +26,6 @@ const ACCENT = '#3a5ca8'
 const LINE = '#e2e6ec'
 const BG = '#f6f7f9'
 const CARD = '#ffffff'
-const PHASE_COLORS = ['#3a5ca8', '#c4762c', '#2e8a6c', '#964e94', '#aa8420', '#3c82a0']
 
 const FONT = '"Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif'
 const font = (size: number, weight: 400 | 500 | 700 = 400) => `${weight} ${size}px ${FONT}`
@@ -38,7 +36,8 @@ const spriteCache = new Map<string, HTMLImageElement | null>()
 /**
  * 种类名 → 精灵图查找键：忽略大小写、重音符与连接符。
  *   Mr. Mime → mrmime，Urshifu-Rapid-Strike → urshifurapidstrike，Flabébé → flabebe
- * 和 `scripts/gen-sprite-index.mjs` 生成 sprite-map.json 时用的是同一套规则。
+ * 见 `scripts/lib/sprite-index.mjs`（`scripts/gen-sprite-index.mjs` 与构建脚本都调用它），
+ * 生成 sprite-map.json 时用的是同一套规则。
  */
 export function spriteKey(name: string): string {
   return name
@@ -255,7 +254,7 @@ export async function renderGamesPage(
 
     ctx.font = font(10)
     ctx.fillStyle = MUTED
-    const meta = `${g.phase} · ${shortId(g.id)}`
+    const meta = `${phaseLabel(g.phase)} · ${shortId(g.id)}`
     // 日期靠右，和左侧的阶段名 + id 各占一头；太长时把字号收小
     const day = dayLabel(g.time)
     let metaW = CARD_W - 32
@@ -381,7 +380,7 @@ export async function renderUsagePage(player: string, bucket: Bucket): Promise<B
   ctx.stroke()
 
   await preload([bucket.usage.map((u) => u.name)])
-  const max = bucket.usage[0]?.games ?? 1
+  const max = Math.max(1, bucket.usage[0]?.games ?? 0)
   const barX = 300
   const barMax = 545
 
@@ -431,5 +430,3 @@ export function downloadBlob(blob: Blob, filename: string) {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 4000)
 }
-
-export { replayUrl }

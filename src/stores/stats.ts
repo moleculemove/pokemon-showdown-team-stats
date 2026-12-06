@@ -57,7 +57,11 @@ export function invalidate(): Promise<void> {
  * 重算（或命中缓存）一份清单的统计。
  * 缓存 key 由 lib/cache.ts 统一生成，清单内容或目标玩家一变就自然失效。
  */
+/** 重算令牌：快速切清单时，先发起的那次不能后落地覆盖新清单的结果 */
+let refreshSeq = 0
+
 export async function refresh(file: FileRec | null, map: Map<string, ReplayRecord>) {
+  const seq = ++refreshSeq
   if (!file) {
     dataset.value = null
     return
@@ -72,6 +76,7 @@ export async function refresh(file: FileRec | null, map: Map<string, ReplayRecor
   }
   const key = computedKey(file.id, file.updatedAt ?? 0, target.keys)
   const cached = await db.get<Dataset>('computed', key)
+  if (seq !== refreshSeq) return
   if (cached) {
     apply(cached)
     return
@@ -79,5 +84,7 @@ export async function refresh(file: FileRec | null, map: Map<string, ReplayRecor
   const ds = analyze(file, map, target)
   // 存一份纯数据快照：Vue 的响应式代理无法直接结构化克隆
   await db.put('computed', JSON.parse(JSON.stringify(ds)), key)
+  // 写库期间可能已经切走；缓存照存（key 属于这份清单），但界面不再更新
+  if (seq !== refreshSeq) return
   apply(ds)
 }

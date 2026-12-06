@@ -72,7 +72,7 @@ const sourceLabel = computed(() => {
   return ''
 })
 
-/** 玩家下拉框的当前值：只在候选列表里命中时才显示，否则留空显示「识别中」 */
+/** 玩家下拉框的当前值：只在候选列表里命中时才显示，否则留空显示「待识别」 */
 const selectValue = computed(() => {
   const player = dataset.value?.player ?? ''
   return candidates.value.some((c) => c.name === player) ? player : ''
@@ -160,13 +160,19 @@ async function exportPage() {
     // 选了某个分级时，文件名带上分级 id，避免多张图重名
     if (b.id) name = name.replace(/\.png$/, `_${b.id}.png`)
     const pageNo = tab.value === 'games' ? page.games : tab.value === 'teams' ? page.teams : 1
-    await db.put('images', {
-      key: `${session.currentId.value}|${tab.value}|${b.id}|${pageNo}`,
-      name,
-      blob,
-      createdAt: Date.now()
-    })
-    imageCount.value = await db.count('images')
+    // 图片只是留一份底，落库失败（配额满、file:// 禁 IDB）不该影响已经生成好的下载
+    try {
+      await db.put('images', {
+        key: `${session.currentId.value}|${tab.value}|${b.id}|${pageNo}`,
+        name,
+        blob,
+        createdAt: Date.now()
+      })
+      await db.pruneImages()
+      imageCount.value = await db.count('images')
+    } catch {
+      /* 忽略：downloadBlob 已经给了用户文件 */
+    }
     downloadBlob(blob, name)
     notify(t('app.toastImageReady'))
   } catch (e) {
@@ -323,7 +329,7 @@ onMounted(async () => {
           </div>
         </section>
 
-        <div class="progress" v-if="busy.active" style="margin: -8px 0 12px">
+        <div class="progress" v-if="busy.active && busy.fileId === currentId" style="margin: -8px 0 12px">
           <i :style="{ width: (busy.total ? (busy.done / busy.total) * 100 : 0) + '%' }" />
         </div>
 

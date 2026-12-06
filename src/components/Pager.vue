@@ -5,7 +5,7 @@ import { t } from '../i18n'
 const props = defineProps<{ page: number; pages: number }>()
 const emit = defineEmits<{ (e: 'update:page', value: number): void }>()
 
-const window = computed(() => {
+const pageWindow = computed(() => {
   const total = props.pages
   const cur = props.page
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
@@ -28,7 +28,7 @@ const go = (p: number) => {
 <template>
   <div v-if="pages > 1" class="pager">
     <button class="small" :disabled="page <= 1" @click="go(page - 1)">{{ t('pager.prev') }}</button>
-    <template v-for="(p, i) in window" :key="i">
+    <template v-for="(p, i) in pageWindow" :key="i">
       <span v-if="p === -1" class="pages">…</span>
       <button v-else class="small" :class="{ on: p === page }" @click="go(p)">{{ p }}</button>
     </template>

@@ -4,7 +4,7 @@ import Modal from './Modal.vue'
 import TagInput from './TagInput.vue'
 import { canonId } from '../lib/parser'
 import { ScoutError, TIER_SUGGESTIONS, scoutReplays, type ScoutResult } from '../lib/scout'
-import { dayLabel } from '../lib/time'
+import { dateInputValue, dayLabel } from '../lib/time'
 import { t } from '../i18n'
 import type { PhaseRec } from '../lib/types'
 
@@ -103,8 +103,8 @@ function quick(days: number | null) {
   }
   const now = new Date()
   const from = new Date(now.getTime() - days * 864e5)
-  minDate.value = from.toISOString().slice(0, 10)
-  maxDate.value = now.toISOString().slice(0, 10)
+  minDate.value = dateInputValue(from)
+  maxDate.value = dateInputValue(now)
 }
 
 async function run() {

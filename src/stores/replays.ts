@@ -15,8 +15,8 @@ import type { FileRec, ReplayRecord } from '../lib/types'
 export const replays = ref<Map<string, ReplayRecord>>(new Map())
 /** 浏览器里缓存的回放总数（首页用来提示还能清掉多少） */
 export const cachedTotal = ref(0)
-/** 抓取进度：顶部进度条与按钮文案用 */
-export const busy = reactive({ active: false, label: '', done: 0, total: 0 })
+/** 抓取进度：顶部进度条与按钮文案用；fileId 标明这轮抓的是哪份清单 */
+export const busy = reactive({ active: false, label: '', done: 0, total: 0, fileId: '' })
 /** 本轮抓取失败的链接 */
 export const failed = ref<string[]>([])
 
@@ -41,12 +41,20 @@ export function cachedCountOf(file: FileRec | null): number {
   return linksOf(file).filter((id) => isCached(replays.value.get(id))).length
 }
 
+/** 切清单令牌：慢的那次读取不能覆盖快的那次 */
+let loadSeq = 0
+
 /** 把某份清单用到的回放从存储整份读进内存；切清单时调用，直接替换旧表 */
 export async function loadFor(file: FileRec | null) {
+  const seq = ++loadSeq
+  const links = linksOf(file)
+  // 一次读回整个分区，再按清单里的链接过滤，省掉 N 次 IDB 往返
+  const all = await db.getAll<ReplayRecord>('replays')
+  if (seq !== loadSeq) return
+  const wanted = new Set(links)
   const map = new Map<string, ReplayRecord>()
-  for (const link of linksOf(file)) {
-    const rec = await db.get<ReplayRecord>('replays', link)
-    if (rec) map.set(link, rec)
+  for (const rec of all) {
+    if (wanted.has(rec.id)) map.set(rec.id, rec)
   }
   replays.value = map
 }
@@ -65,6 +73,7 @@ export function reset() {
   busy.label = ''
   busy.done = 0
   busy.total = 0
+  busy.fileId = ''
 }
 
 /* ---------------- 抓取 ---------------- */
@@ -87,6 +96,7 @@ async function fetchMissing(file: FileRec | null, isCurrent: () => boolean) {
   if (!missing.length) return
 
   busy.active = true
+  busy.fileId = file.id
   busy.total = missing.length
   busy.done = 0
   busy.label = t('app.fetchLabel')

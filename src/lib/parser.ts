@@ -19,7 +19,10 @@ export function parseList(text: string): PhaseRec[] {
       continue
     }
     if (!current) {
-      current = { name: '未分组', links: [] }
+      // 空名 = 没有阶段标题的行组。名字留空而不是写死文案，是因为 fileIdFor 会对阶段名做 hash：
+      // 写死的话同一个文件在中文/英文界面下会算出两个 id，重复上传就变成两份清单。
+      // 展示时由 i18n 的 phaseLabel() 补上「未分组」。
+      current = { name: '', links: [] }
       phases.push(current)
     }
     for (const u of urls) {

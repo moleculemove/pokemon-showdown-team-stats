@@ -13,9 +13,11 @@ import { build } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { buildSpriteIndex } from './lib/sprite-index.mjs'
 
-const root = process.cwd()
+// 以脚本所在目录为基准推导项目根，确保从任意目录运行都写对位置。
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = path.join(root, 'dist')
 const finalDir = path.join(root, 'app')
 const spriteDir = path.join(root, 'public/sprites/gen5')
@@ -30,6 +32,10 @@ await build({
 })
 
 let html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
+
+/* ---------- 0. strip the dev-only hint block ---------- */
+// 单文件产物里没有带 src 的入口脚本，这段 DOM 永远不会显示；连同它的激活脚本一起删掉。
+html = html.replace(/[ \t]*<!--\s*dev-hint:start\s*-->[\s\S]*?<!--\s*dev-hint:end\s*-->[ \t]*\r?\n?/g, '')
 
 /* ---------- 1. inline CSS ---------- */
 html = html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (_m, href) => {

@@ -35,7 +35,7 @@ export async function fetchReplay(id: string, signal?: AbortSignal): Promise<Rep
         continue
       }
       const data = (await res.json()) as RawReplay
-      const parsed = parseLog(candidate, data.log || '')
+      const parsed = parseLog(data.log || '')
       const seconds = Number(data.uploadtime)
       return {
         id,
@@ -51,10 +51,10 @@ export async function fetchReplay(id: string, signal?: AbortSignal): Promise<Rep
       lastErr = e
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error('无法获取回放')
+  throw lastErr instanceof Error ? lastErr : new Error('replay unavailable')
 }
 
-export function parseLog(logId: string, log: string): { players: Record<string, string>; pokes: SidePokes } {
+export function parseLog(log: string): { players: Record<string, string>; pokes: SidePokes } {
   const players: Record<string, string> = {}
   const pokes: SidePokes = { p1: [], p2: [] }
   /**

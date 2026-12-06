@@ -12,7 +12,7 @@ defineProps<{ mons: Mon[] }>()
 
 <template>
   <div class="mons">
-    <figure v-for="(m, k) in mons" :key="k">
+    <figure v-for="m in mons" :key="m.name">
       <img :src="spriteUrl(m.name)" :alt="m.name" loading="lazy" />
       <figcaption>
         {{ m.name.replace(/-/g, ' ') }}<span v-if="m.gender" class="g" :class="m.gender.toLowerCase()">{{
