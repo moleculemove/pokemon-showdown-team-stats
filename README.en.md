@@ -127,6 +127,8 @@ Tiers are taken from the replay itself where available (falling back to the link
 
 A team is identified by the **set of six species** the player brought. Gender, level and moveset are ignored, so the same six Pokémon count as one team regardless of the sets used. Repeat appearances are not collapsed away: they accumulate onto the same team, which is what keeps the usage numbers honest.
 
+**Gen 1–4 have no team preview, and the lead is a tactical choice in itself**, so those gens split by lead as well: the same six led by a different Pokémon count as two teams (same lead, different order further down still counts as one). **Gen 5+** do have team preview, where that order says nothing about the lead, so only the species set matters — the card keeps the order from the first appearance.
+
 Usage rate is therefore **appearances ÷ games** (a Pokémon that shows up in 11 of 28 games is at 39.3%), with teams ÷ total teams as the secondary reading. When a tier is selected, both denominators shrink to that tier.
 
 ### Languages
@@ -230,8 +232,8 @@ Re-uploading the same list reuses the same `fileId`, so nothing is duplicated, a
 - `replay.pokemonshowdown.com` serves replay JSON with `Access-Control-Allow-Origin: *`, so the browser can fetch it directly — no proxy, and it also works from `file://` (where the origin is `null`).
 - Some lists contain ids missing a hyphen (`smogtours-gen5ou987231`); the fetcher retries with the hyphen restored (`-987231`) and the cards show the corrected URL.
 - Team reading has two paths:
-  - **Gen 5+** — `|poke|` lines from team preview give the full six, in preview order.
-  - **Gen 1–4** — there is no team preview and therefore no `|poke|` lines, so the six are rebuilt from `|switch|` / `|drag|` lines. Those gens only have a single active slot (`p1a`), so the fallback dedupes by species; a Pokémon that never came out cannot be recovered from the log.
+  - **Gen 5+** — `|poke|` lines from team preview give the full six, in preview order, which says nothing about the lead.
+  - **Gen 1–4** — there is no team preview and therefore no `|poke|` lines, so the six are rebuilt from `|switch|` / `|drag|` lines. The first Pokémon to come out is the lead, which is why this order is kept (and why a different lead counts as a different team); deduping by species relies on the Species Clause of those formats. A Pokémon that never came out cannot be recovered from the log.
 - Team preview hides unrevealed formes as `Urshifu-*`; the trailing `-*` is stripped so it counts (and renders) as the base species.
 - Sprites are resolved through a generated index (`src/lib/sprite-map.json`) instead of string concatenation, because Showdown's file names are irregular (`mrmime.png`, `urshifu-rapidstrike.png`). The lookup key is "lowercase, accent-folded, alphanumerics only", i.e. `Mr. Mime` and `Mime Jr.` both land correctly. Anything Showdown has no artwork for (a handful of unreleased formes) draws a small placeholder instead of a broken image.
 - Tiers come from the replay JSON (`formatid` / `format`); when those fields are unavailable, the tier is derived from the link (`smogtours-gen5ou-995198` → `gen5ou`).

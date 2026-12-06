@@ -291,6 +291,8 @@ select {
   box-shadow: 0 24px 60px rgba(16, 24, 40, .26); overflow: hidden;
 }
 .modal.wide { width: min(680px, 100%); }
+/* tabindex="-1" 只为接住初始焦点/点击，卡片本身不该画焦点框（内部控件才有） */
+.modal:focus { outline: none; }
 .modal-head {
   display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 10px;
 }

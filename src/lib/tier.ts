@@ -11,6 +11,12 @@ export function tierIdFromLink(id: string): string {
   return m ? m[1] : id
 }
 
+/** 世代号：gen5ou → 5；没有 gen 前缀的写法（自定义格式等）返回 null */
+export function genOfTierId(id: string): number | null {
+  const m = /^gen(\d+)/.exec(id)
+  return m ? Number(m[1]) : null
+}
+
 /** gen5ou → "Gen 5 OU"（仅在没有 format 字段时作为兜底） */
 export function tierNameFromId(id: string): string {
   const m = /^gen(\d+)([a-z].*)$/.exec(id)

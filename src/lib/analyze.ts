@@ -1,6 +1,6 @@
 import type { Bucket, Dataset, FileRec, Game, Mon, ReplayRecord, Team, UsageRow } from './types'
 import { normName, uniqueNames } from './names'
-import { tierIdFromLink, tierNameFromId } from './tier'
+import { genOfTierId, tierIdFromLink, tierNameFromId } from './tier'
 
 export interface Candidate {
   name: string
@@ -122,8 +122,9 @@ export function resolveTarget(file: FileRec, replays: Map<string, ReplayRecord>)
 }
 
 /**
- * 计算整份清单：队伍按「6 只种类」去重（不计性别/等级），
- * 使用率按「出场场次」统计（同一队伍重复出场逐场计入）。
+ * 计算整份清单：队伍按「6 只种类」去重（不计性别/等级），规则见 teamKey() ——
+ * gen1~4 首发不同算两支队伍，gen5+ 只看种类集合。使用率按「出场场次」统计
+ * （同一队伍重复出场逐场计入）。
  */
 export function analyze(file: FileRec, replays: Map<string, ReplayRecord>, target: Target): Dataset {
   const games: Game[] = []
@@ -197,8 +198,20 @@ function dominantTierName(games: Game[]): string {
 }
 
 /**
- * 把一批对局归组成一组统计：队伍按「6 只种类」去重（不计性别/等级），
- * 使用率按「出场场次」统计（同一队伍重复出场逐场计入）。
+ * 队伍指纹：先按 6 只种类集合判定「是不是同一支队伍」。
+ * gen1~4 没有队伍预览，出场顺序就是从首发开始的真实顺序，首发是战术的一部分，
+ * 所以把首发也并进 key —— 同样的 6 只、首发不同算两支队伍。
+ * gen5+ 的 |poke| 行是队伍预览顺序、与首发无关，只按种类集合归并；
+ * 显示时沿用第一次遇到的那份排列。gen 取不到时退化为只看种类集合。
+ */
+function teamKey(mons: Mon[], gen: number | null): string {
+  const names = mons.map((m) => m.name)
+  const species = names.slice().sort().join('|')
+  return gen !== null && gen <= 4 ? `${species}#${names[0] ?? ''}` : species
+}
+
+/**
+ * 把一批对局归组成一组统计，口径见 analyze() 的说明；
  * 队伍编号在组内重新从 T01 开始，所以按分级分割后每组是独立编号。
  */
 function buildBucket(id: string, name: string, source: Game[]): Bucket {
@@ -206,18 +219,14 @@ function buildBucket(id: string, name: string, source: Game[]): Bucket {
   const tierCounts = new Map<string, Map<string, number>>()
 
   const games: Game[] = source.map((g) => {
-    const key = g.mons
-      .map((m) => m.name)
-      .slice()
-      .sort()
-      .join('|')
+    const key = teamKey(g.mons, genOfTierId(g.tierId))
     let team = teamMap.get(key)
     if (!team) {
       team = {
         id: 'T' + String(teamMap.size + 1).padStart(2, '0'),
         key,
-        // 按种类名排序，让同一支队伍在不同场次/不同页面上的排列稳定；站位顺序不保留
-        mons: g.mons.slice().sort((a, b) => a.name.localeCompare(b.name)),
+        // 保留回放里的出场顺序：gen1~4 的第一只就是首发，按字母重排会丢掉这个信息
+        mons: g.mons.slice(),
         games: [],
         tiers: []
       }

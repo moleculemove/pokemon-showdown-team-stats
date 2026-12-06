@@ -9,8 +9,9 @@
  * 统计口径时，必须同时改 COMPUTED_PREFIX**，否则用户会看到「数字悄悄不对」。
  *
  *   ds2 → ds3：统计从「整份清单一组」改成「按分级各一组」（Dataset.tiers）
+ *   ds3 → ds4：队伍不再按种类名重排，gen1~4 改为按首发区分队伍
  */
-export const COMPUTED_PREFIX = 'ds3'
+export const COMPUTED_PREFIX = 'ds4'
 
 /** 一份清单 + 一组目标玩家 → 唯一 key；清单内容或目标玩家一变，旧 key 自然失效 */
 export function computedKey(fileId: string, updatedAt: number, playerKeys: string[]): string {

@@ -59,8 +59,8 @@ export function parseLog(log: string): { players: Record<string, string>; pokes:
   const pokes: SidePokes = { p1: [], p2: [] }
   /**
    * gen1~4 没有队伍预览，日志里没有 |poke| 行，只能从 |switch| / |drag| 里
-   * 按出场顺序拼出这一方带了哪几只。这些世代只有一个上场位（永远是 p1a），
-   * 所以按种类名去重（这些分级有 Species Clause，同队不会重复种类）。
+   * 按出场顺序拼出这一方带了哪几只 —— 第一个上场的就是首发，所以这个顺序有意义
+   * （analyze.ts 会用它区分 gen1~4 的队伍）。按种类去重依赖这些分级的 Species Clause。
    */
   const seen: Record<'p1' | 'p2', Set<string>> = { p1: new Set(), p2: new Set() }
   const order: Record<'p1' | 'p2', Mon[]> = { p1: [], p2: [] }
