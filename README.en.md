@@ -14,7 +14,6 @@ It is a single web page: `app/index.html` is the whole app. Download that one fi
 
 It can also be used online: https://moleculemove.github.io/pokemon-showdown-team-stats
 
-
 Apart from *New from fulllifegames.com*, fetching, parsing, grouping, counting and rendering all happen locally in the browser, and results are cached in IndexedDB.
 
 The interface is available in **Chinese** and **English**.
