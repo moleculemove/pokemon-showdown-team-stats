@@ -12,6 +12,8 @@
 
 它是一个单网页应用。app/index.html就是它的全部了。只需要下载app/index.html，并在浏览器中打开它就可以。
 
+也可以在线使用：https://moleculemove.github.io/pokemon-showdown-team-stats
+
 除*从 fulllifegames.com 新建*外，抓取、解析、归并、计数、渲染全部在浏览器本地完成，结果缓存在 IndexedDB 中。
 
 目前，此工具支持**中文**与**英文**。
