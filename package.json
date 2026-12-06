@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "check": "vue-tsc --noEmit",
     "sprites:index": "node scripts/gen-sprite-index.mjs",
-    "build:single": "node scripts/build-standalone.mjs"
+    "build:single": "node scripts/build-standalone.mjs",
+    "shots": "node scripts/screenshot.mjs"
   },
   "dependencies": {
     "vue": "^3.5.46"

@@ -44,9 +44,9 @@ const fresh = computed(() => {
 })
 
 const duplicate = computed(() => total.value - fresh.value)
-const canSubmit = computed(() =>
-  props.mode === 'create' ? players.value.length > 0 && fresh.value > 0 : fresh.value > 0
-)
+// 玩家名在两种模式下都可以留空：留空时清单名用「未命名清单」，
+// 统计会自动落到「回放里出现次数最多的玩家」（见 analyze.ts 的 resolveTarget）
+const canSubmit = computed(() => fresh.value > 0)
 
 function submit() {
   if (!canSubmit.value) return

@@ -107,11 +107,11 @@ export const zh = {
 
   /* ---------- 弹窗：粘贴链接 ---------- */
   'picker.createTitle': '粘贴链接新建清单',
-  'picker.createSub': '不用上传文件：填玩家名 + 粘贴回放链接即可，之后还能继续追加',
+  'picker.createSub': '不用上传文件：粘贴回放链接即可，玩家名可留空，之后还能继续追加',
   'picker.appendTitle': '追加回放链接',
   'picker.appendSub': '新链接会合并进当前清单，已存在的自动跳过',
-  'picker.playerLabel': '玩家名',
-  'picker.playerHint': '输入后按回车添加一个名字，点 ✕ 删除；填了就找这几个人，没填则退回用清单名匹配。',
+  'picker.playerLabel': '玩家名（可选）',
+  'picker.playerHint': '输入后按回车添加一个名字，点 ✕ 删除；留空则按回放里出现次数最多的玩家统计，之后也能在工具条上改。',
   'picker.linkLabel': '回放链接',
   'picker.fromFile': '从文件读取',
   'picker.linkPlaceholder': '每行一条链接，可带阶段标题行：\nMastermind\nhttps://replay.pokemonshowdown.com/smogtours-gen5ou-995198\nhttps://replay.pokemonshowdown.com/gen5ou-2702166062-...',

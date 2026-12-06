@@ -111,12 +111,12 @@ export const en: Record<MessageKey, string> = {
 
   /* ---------- dialog: paste links ---------- */
   'picker.createTitle': 'Create list from pasted links',
-  'picker.createSub': 'No file needed: name the player, paste the replay links, and add more any time.',
+  'picker.createSub': 'No file needed: paste the replay links — the player name is optional — and add more any time.',
   'picker.appendTitle': 'Add replay links',
   'picker.appendSub': 'New links are merged into the current list; duplicates are skipped.',
-  'picker.playerLabel': 'Player name',
+  'picker.playerLabel': 'Player name (optional)',
   'picker.playerHint':
-    'Press Enter to add a name (✕ removes it). Matching ignores case, spaces and non-ASCII characters. When filled, only these names are matched; otherwise the list name is used.',
+    'Press Enter to add a name (✕ removes it); matching ignores case, spaces and non-ASCII characters. Leave it empty and the player appearing most in these replays is used — you can change it later on the toolbar.',
   'picker.linkLabel': 'Replay links',
   'picker.fromFile': 'From file',
   'picker.linkPlaceholder':

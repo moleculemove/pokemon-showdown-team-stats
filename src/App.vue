@@ -168,7 +168,6 @@ async function exportPage() {
         blob,
         createdAt: Date.now()
       })
-      await db.pruneImages()
       imageCount.value = await db.count('images')
     } catch {
       /* 忽略：downloadBlob 已经给了用户文件 */
@@ -375,7 +374,7 @@ onMounted(async () => {
             <ViewHead
               :title="t('app.headGames')"
               :hint="t('app.hintGames', { n: PER_GAMES })"
-              :meta="`${t('common.games', { n: bucket.totalGames })} / ${t('common.pages', { pages: gamePages })}`"
+              :meta="`${t('common.games', { n: bucket.totalGames })} / ${t('common.pages', { pages: gamePages, n: gamePages })}`"
             />
             <GamesView :games="pagedGames" :start-index="(page.games - 1) * PER_GAMES" :phase-order="phaseOrder" />
             <Pager v-model:page="page.games" :pages="gamePages" />
@@ -385,7 +384,7 @@ onMounted(async () => {
             <ViewHead
               :title="t('app.headTeams')"
               :hint="t('app.hintTeams')"
-              :meta="`${t('common.teams', { n: bucket.totalTeams })} / ${t('common.pages', { pages: teamPages })}`"
+              :meta="`${t('common.teams', { n: bucket.totalTeams })} / ${t('common.pages', { pages: teamPages, n: teamPages })}`"
             />
             <TeamsView :teams="pagedTeams" :games="bucket.games" />
             <Pager v-model:page="page.teams" :pages="teamPages" />

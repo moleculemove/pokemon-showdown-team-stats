@@ -27,8 +27,11 @@ export function parseList(text: string): PhaseRec[] {
     }
     for (const u of urls) {
       const id = replayId(u)
-      if (!id || seen.has(id)) continue
-      seen.add(id)
+      // 去重按 canonId 而不是原始 id：同一条回放的两种写法（缺连字符 / 规范）
+      // 若都留在清单里，抓取后都指向同一场对局，会被重复统计
+      const key = canonId(id)
+      if (!key || seen.has(key)) continue
+      seen.add(key)
       current.links.push(id)
     }
   }

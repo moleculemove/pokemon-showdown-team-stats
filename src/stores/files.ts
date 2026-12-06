@@ -87,6 +87,8 @@ export async function importFiles(list: FileList | File[]): Promise<string> {
 
 /** 用粘贴/侦察得到的链接新建清单，返回新清单 id */
 export async function createList(payload: { players: string[]; phases: PhaseRec[] }): Promise<string> {
+  // 玩家名可选：没填时清单名退回「未命名清单」，它归一化后为空，
+  // 不会误当作玩家名去匹配，统计会自动识别出场最多的人
   const name = payload.players[0] ?? t('app.unnamedList')
   const now = Date.now()
   const rec: FileRec = {
@@ -95,7 +97,7 @@ export async function createList(payload: { players: string[]; phases: PhaseRec[
     phases: payload.phases,
     createdAt: now,
     updatedAt: now,
-    players: [...payload.players],
+    players: payload.players.length ? [...payload.players] : undefined,
     source: 'manual'
   }
   await db.put('files', snapshot(rec))

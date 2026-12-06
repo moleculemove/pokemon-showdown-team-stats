@@ -204,13 +204,3 @@ export async function clearComputation(): Promise<void> {
 export async function clearImages(): Promise<void> {
   await clear('images')
 }
-
-/** 只保留最近 keep 张导出图，返回删掉的条数（PNG 无限堆积会触发 QuotaExceededError） */
-export async function pruneImages(keep = 50): Promise<number> {
-  const rows = await entries<{ createdAt: number }>('images')
-  if (rows.length <= keep) return 0
-  const sorted = rows.slice().sort((a, b) => (b[1].createdAt ?? 0) - (a[1].createdAt ?? 0))
-  const extra = sorted.slice(keep)
-  for (const [key] of extra) await del('images', key)
-  return extra.length
-}
