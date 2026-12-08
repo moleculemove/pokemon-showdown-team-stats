@@ -22,6 +22,11 @@ export interface ReplayRecord {
   formatName?: string
   /** 回放上传时间（毫秒），来自回放的 uploadtime；取不到时为空 */
   uploadTime?: number
+  /**
+   * 抓取成功、但日志里读不到任何宝可梦（空回放 / 只有聊天行）。
+   * 记下来是为了不再每次打开清单都重抓一遍；要重试就清缓存。
+   */
+  empty?: boolean
   /** 缓存结构版本：低于当前版本的记录会被重新抓取一次 */
   v?: number
   fetchedAt: number

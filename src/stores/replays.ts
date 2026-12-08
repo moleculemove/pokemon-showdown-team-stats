@@ -20,15 +20,26 @@ export const busy = reactive({ active: false, label: '', done: 0, total: 0, file
 /** 本轮抓取失败的链接 */
 export const failed = ref<string[]>([])
 
-/** 队伍信息为空的记录算没缓存（解析失败或该场没读到任何宝可梦） */
+/** 能读出队伍的记录才算「有内容」；解析失败或空回放都落到这里 */
 function hasPokes(rec: ReplayRecord | undefined): boolean {
   if (!rec) return false
   return (rec.pokes.p1?.length ?? 0) + (rec.pokes.p2?.length ?? 0) > 0
 }
 
-/** 可直接用的缓存：有队伍，且结构版本对得上（版本不符的记录会重抓一次以补齐字段） */
+/**
+ * 不用再抓的缓存：结构版本对得上，且「有队伍」或「已知抓过但没内容」。
+ * empty 的记录不会进统计（analyze 会把它列进 missing 让人看到），但也不再自动重抓——
+ * 否则每次打开清单都会把这批空回放重新请求一遍，「抓取剩余」也永远不消失。
+ */
 export function isCached(rec: ReplayRecord | undefined): boolean {
-  return !!rec && hasPokes(rec) && rec.v === CACHE_VERSION
+  if (!rec || rec.v !== CACHE_VERSION) return false
+  return rec.empty === true || hasPokes(rec)
+}
+
+/** 这些链接里，已抓过但读不到队伍的：界面用来解释「都抓全了，为什么还有未纳入统计」 */
+export function emptyIdsOf(ids: string[]): Set<string> {
+  const map = replays.value
+  return new Set(ids.filter((id) => map.get(id)?.empty === true))
 }
 
 /** 一份清单里的全部回放链接 */

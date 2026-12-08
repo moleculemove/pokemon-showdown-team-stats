@@ -50,6 +50,9 @@ const totalLinks = session.totalLinks
 const cachedLinks = session.cachedLinks
 const scoutTiers = session.scoutTiers
 
+/** 未纳入统计里，哪些是「抓过但日志里没读到队伍」的（不会自动重抓） */
+const missingEmpty = computed(() => replaysStore.emptyIdsOf(dataset.value?.missing ?? []))
+
 /* ---------- 纯界面状态 ---------- */
 const tab = ref<'games' | 'teams' | 'usage'>('games')
 const page = reactive({ games: 1, teams: 1 })
@@ -453,7 +456,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- 一场都没匹配上时也要能看到哪些链接被漏掉了（否则用户无从查起） -->
-        <MissingPanel v-if="dataset?.missing.length" :ids="dataset.missing" />
+        <MissingPanel v-if="dataset?.missing.length" :ids="dataset.missing" :empty="missingEmpty" />
       </template>
     </main>
 

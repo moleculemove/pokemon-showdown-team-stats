@@ -361,11 +361,19 @@ select {
   border-top: 1px solid var(--line-soft);
   max-height: 320px; overflow: auto; display: grid; gap: 1px;
 }
-.missing-list li { min-width: 0; }
+.missing-list li { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
 .missing-list a {
+  /* 宽度跟着内容走：id 短时标记就贴在后面，长时 a 撑满、标记靠右 */
+  flex: 0 1 auto; min-width: 0;
   display: flex; gap: 10px; align-items: baseline; padding: 5px 6px; border-radius: 7px;
   font-family: Consolas, "Courier New", monospace; font-size: 11.5px;
   color: var(--accent); word-break: break-all;
+}
+/* 「抓过但没读到队伍」的标记：不拦点击，也不跟着 id 用等宽字体 */
+.missing-tag {
+  flex: none; font-size: 10.5px; line-height: 1.6; white-space: nowrap;
+  color: var(--muted); background: #f4f6fa; border: 1px solid var(--line-soft);
+  border-radius: 999px; padding: 0 7px;
 }
 .missing-list a:hover { background: var(--accent-soft); text-decoration: none; }
 .missing-idx { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }

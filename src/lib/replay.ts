@@ -37,10 +37,14 @@ export async function fetchReplay(id: string, signal?: AbortSignal): Promise<Rep
       const data = (await res.json()) as RawReplay
       const parsed = parseLog(data.log || '')
       const seconds = Number(data.uploadtime)
+      // 抓到了但一条宝可梦都没有：多半是空回放。这个事实本身也要缓存下来，
+      // 否则 isCached 一直判 false，每次打开清单都会把这批链接重抓一遍。
+      const empty = parsed.pokes.p1.length + parsed.pokes.p2.length === 0
       return {
         id,
         resolvedId: candidate,
         ...parsed,
+        empty: empty || undefined,
         formatId: data.formatid,
         formatName: data.format,
         uploadTime: seconds > 0 ? seconds * 1000 : undefined,
