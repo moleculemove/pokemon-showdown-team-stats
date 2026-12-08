@@ -18,6 +18,7 @@ export const en: Record<MessageKey, string> = {
   'app.chipGames': '{n} game|{n} games',
   'app.remove': 'Remove',
   'app.historyEntry': 'History ({n})',
+  'app.historyShort': 'History',
   'app.toTop': 'Back to top',
 
   /* ---------- empty state ---------- */

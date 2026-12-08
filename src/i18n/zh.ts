@@ -18,6 +18,7 @@ export const zh = {
   'app.chipGames': '{n} 场',
   'app.remove': '移除',
   'app.historyEntry': '历史 {n}',
+  'app.historyShort': '历史',
   'app.toTop': '回到顶部',
 
   /* ---------- 空状态 ---------- */

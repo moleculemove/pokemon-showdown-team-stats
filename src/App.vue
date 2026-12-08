@@ -259,20 +259,30 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="files.length" class="shell listbar">
-        <div class="filechips">
+        <div class="chips-line">
+          <div class="filechips">
+            <button
+              v-for="f in files"
+              :key="f.id"
+              class="chip"
+              :class="{ active: f.id === currentId }"
+              @click="openFile(f.id)"
+            >
+              <span class="chip-name" :title="f.name">{{ f.name }}</span>
+              <span v-if="f.players?.length" class="mini-tag">{{ t('app.chipAssigned') }}</span>
+              <span class="num">{{ chipGames(linkCount(f.phases)) }}</span>
+              <span class="x" :title="t('app.remove')" @click.stop="session.removeFile(f.id)">✕</span>
+            </button>
+          </div>
+          <!-- 历史入口固定在胶囊区右端：不会被长名字挤出视野，存档清零时只要有缓存也还在 -->
           <button
-            v-for="f in files"
-            :key="f.id"
-            class="chip"
-            :class="{ active: f.id === currentId }"
-            @click="openFile(f.id)"
+            v-if="history.length || cachedReplays"
+            class="chip hist"
+            :title="t('app.historyEntry', { n: history.length })"
+            @click="goHome"
           >
-            <span class="chip-name" :title="f.name">{{ f.name }}</span>
-            <span v-if="f.players?.length" class="mini-tag">{{ t('app.chipAssigned') }}</span>
-            <span class="num">{{ chipGames(linkCount(f.phases)) }}</span>
-            <span class="x" :title="t('app.remove')" @click.stop="session.removeFile(f.id)">✕</span>
+            {{ t('app.historyShort') }}<span v-if="history.length" class="num">{{ history.length }}</span>
           </button>
-          <button v-if="history.length" class="chip hist" @click="goHome">{{ t('app.historyEntry', { n: history.length }) }}</button>
         </div>
 
         <div v-if="current" class="list-stats">
