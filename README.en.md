@@ -39,7 +39,7 @@ Mostly it is one link per line; a line that is not a link becomes the heading fo
 
 Files and pasted links take the same format.
 
-A list is identified by its name, so **there is only ever one list per name**. Pasting links again, uploading a file with the same name, or fetching links for the same player merges into the existing list, skipping links it already has ("Merged into \"X\" · N new games").
+A list is identified by its name, so **there is only ever one list per name**. Adding the same name again merges the new replays into the existing list and skips links it already has.
 
 <p align="center">
   <img src="docs/screenshot-scout.en.png" alt="Get links from fulllifegames.com" width="620"><br>
@@ -110,6 +110,7 @@ Requires Node.js 20.19+ or 22.12+ (Vite 7).
 npm install
 
 npm run dev           # dev server → http://127.0.0.1:5180
+npm run dev:lan       # LAN debugging (phone access) → http://<your IP>:5173
 npm run check         # vue-tsc type check
 npm run sprites:index # regenerate src/lib/sprite-map.json after touching public/sprites
 npm run build:single  # → app/index.html  (the single-file distributable)
@@ -181,13 +182,14 @@ Conventions:
 │  │  ├─ ViewHead.vue         # shared header for the three views
 │  │  ├─ MonGrid.vue          # six-sprite grid
 │  │  ├─ HistoryPanel.vue     # past queries and cache cleanup on the landing page
+│  │  ├─ MissingPanel.vue     # collapsible list of replays left out of the stats
 │  │  ├─ Pager.vue
 │  │  ├─ Modal.vue
 │  │  ├─ PickerDialog.vue     # build a list from pasted links (merge by name, de-duplication preview)
+│  │  ├─ PlayerPicker.vue     # player picker in the toolbar
 │  │  ├─ PlayersDialog.vue    # explicit player names
-│  │  ├─ PlayerPicker.vue     # toolbar player picker (name elided, count fixed)
 │  │  ├─ ScoutDialog.vue      # links from fulllifegames.com
-│  │  └─ TagInput.vue         # Enter to commit, ✕ to remove, with a suggestion list
+│  │  └─ TagInput.vue         # Enter to commit, ✕ to remove
 │  ├─ i18n/
 │  │  ├─ index.ts             # locale registry, browser detection, t()
 │  │  ├─ zh.ts                # Chinese — source of truth for keys
@@ -209,6 +211,7 @@ Conventions:
 ├─ public/sprites/gen5/       # 1,673 sprite files (1,671 unique keys), embedded at build time
 ├─ scripts/
 │  ├─ build-standalone.mjs    # vite build → inline JS/CSS/sprites → app/index.html
+│  ├─ dev-lan.mjs             # LAN dev server (port 5173 on 0.0.0.0)
 │  ├─ gen-sprite-index.mjs    # regenerate src/lib/sprite-map.json
 │  ├─ lib/sprite-index.mjs    # shared sprite-name → key logic
 │  ├─ screenshot.mjs          # re-shoot the screenshots in docs/ (one set per language)

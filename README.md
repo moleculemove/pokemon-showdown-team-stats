@@ -39,7 +39,7 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 
 文件和粘贴链接接受的格式都一样。
 
-清单按名字认定身份：**同名清单只有一份**。再次粘贴链接、再次上传同名文件、或用同一个玩家名重新获取链接，都会直接并进已有清单，已存在的链接自动跳过，界面提示「已并入「X」，新增 N 场」。
+清单按名字认定身份：**同名清单只有一份**。再次添加同名清单时，新回放并进已有清单，已存在的链接自动跳过。
 
 <p align="center">
   <img src="docs/screenshot-scout.png" alt="从 fulllifegames.com 获取链接" width="620"><br>
@@ -118,8 +118,6 @@ npm run build         # → dist/（多文件构建，需要静态服务器）
 npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome）
 ```
 
-`npm run dev:lan` 固定监听 5173 且绑定 `0.0.0.0`，并会挑一个不受本机防火墙入站限制的 node 解释器——手机上打不开开发服务器时用它。
-
 根目录的 `index.html` 只是 Vite 入口：它指向 `/src/main.ts`，必须由开发服务器编译，所以直接双击只会看到一段开发入口说明，不会显示应用。要实际运行请用 `app/index.html`。
 
 `npm run shots` 会拿 `scripts/shot-list.txt` 里的真实回放把成品跑一遍，按中英文各截一套界面图直接写进 `docs/`，README 引用的是这一批文件。
@@ -186,13 +184,14 @@ npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome�
 │  │  ├─ ViewHead.vue         # 三个视图共用的标题栏
 │  │  ├─ MonGrid.vue          # 六只宝可梦的精灵网格
 │  │  ├─ HistoryPanel.vue     # 首页的历史查询与缓存清理
+│  │  ├─ MissingPanel.vue     # 未纳入统计的折叠清单
 │  │  ├─ Pager.vue
 │  │  ├─ Modal.vue
-│  │  ├─ PickerDialog.vue     # 粘贴链接建清单，同名合并 + 去重预览
+│  │  ├─ PickerDialog.vue     # 粘贴链接建清单，同名合并与去重预览
+│  │  ├─ PlayerPicker.vue     # 工具条的玩家选择
 │  │  ├─ PlayersDialog.vue    # 指定玩家名
-│  │  ├─ PlayerPicker.vue     # 工具条的玩家选择（名字省略、场次定宽）
 │  │  ├─ ScoutDialog.vue      # 从 fulllifegames.com 取链接
-│  │  └─ TagInput.vue         # 回车提交、✕ 删除的标签输入，带联想面板
+│  │  └─ TagInput.vue         # 回车提交、✕ 删除的标签输入
 │  ├─ i18n/
 │  │  ├─ index.ts             # 语言注册、浏览器探测、t()
 │  │  ├─ zh.ts                # 中文 —— 键的唯一来源
@@ -214,6 +213,7 @@ npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome�
 ├─ public/sprites/gen5/       # 1,673 个图标文件（1,671 个唯一键），构建时内联
 ├─ scripts/
 │  ├─ build-standalone.mjs    # vite build → 内联 JS/CSS/图标 → app/index.html
+│  ├─ dev-lan.mjs             # 局域网调试启动（固定 5173，绑定 0.0.0.0）
 │  ├─ gen-sprite-index.mjs    # 重建 src/lib/sprite-map.json
 │  ├─ lib/sprite-index.mjs    # 共用的「图标名 → 键」规则
 │  ├─ screenshot.mjs          # 重截 docs/ 里的界面图（中英各一套）
