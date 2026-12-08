@@ -375,6 +375,7 @@ select {
 
 /* ---------- 标签输入（回车确定，✕ 删除） ---------- */
 .tags {
+  position: relative;
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   min-height: 38px; padding: 5px 8px; cursor: text;
   border: 1px solid var(--line); border-radius: 10px; background: #fff;
@@ -399,6 +400,23 @@ select {
   padding: 1px 4px; font-size: 9.5px; line-height: 1.2; opacity: .6; border-radius: 4px;
 }
 .tag-x:hover:not(:disabled) { opacity: 1; background: rgba(58, 92, 168, .12); border-color: transparent; }
+
+/* 联想面板（自绘，替代手机上不生效的原生 datalist） */
+.tag-sugg {
+  position: absolute; left: -1px; right: -1px; top: calc(100% + 4px); z-index: 32;
+  margin: 0; padding: 4px; list-style: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(16, 24, 40, .16);
+  max-height: 168px; overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.tag-sugg.up { top: auto; bottom: calc(100% + 4px); }
+.tag-sugg-item {
+  padding: 7px 9px; border-radius: 7px;
+  font-size: 13px; color: var(--ink); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tag-sugg-item.on, .tag-sugg-item:hover { background: var(--accent-soft); color: var(--accent); }
 
 .scout-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
 .scout-row.dates { grid-template-columns: 1fr 1fr .7fr; }
