@@ -53,6 +53,12 @@ const scoutTiers = session.scoutTiers
 /** 未纳入统计里，哪些是「抓过但日志里没读到队伍」的（不会自动重抓） */
 const missingEmpty = computed(() => replaysStore.emptyIdsOf(dataset.value?.missing ?? []))
 
+/**
+ * 这批抓取是不是属于当前清单。切换清单后在后台继续抓是好事，
+ * 但 A 的进度条 / 计数不能挂在 B 的界面上。
+ */
+const busyHere = computed(() => busy.active && busy.fileId === currentId.value)
+
 /* ---------- 纯界面状态 ---------- */
 const tab = ref<'games' | 'teams' | 'usage'>('games')
 const page = reactive({ games: 1, teams: 1 })
@@ -116,7 +122,8 @@ function goHome() {
 
 /** 补齐当前清单缺失的回放 */
 function fetchMissing() {
-  void replaysStore.queueFetch(current.value, () => true)
+  const file = current.value
+  void replaysStore.queueFetch(file, () => !!file && current.value?.id === file.id)
 }
 
 async function onCreateList(payload: { players: string[]; phases: PhaseRec[] }) {
@@ -365,12 +372,12 @@ onBeforeUnmount(() => {
                 <span class="lbl-long">{{ t('app.assign') }}</span><span class="lbl-short">{{ t('app.assignShort') }}</span>
               </button>
               <button
-                v-if="busy.active || cachedLinks < totalLinks"
+                v-if="busyHere || cachedLinks < totalLinks"
                 class="primary"
                 :disabled="busy.active || !current"
                 @click="fetchMissing"
               >
-                <template v-if="busy.active">
+                <template v-if="busyHere">
                   <span class="lbl-long">{{ t('app.fetching', { label: busy.label, done: busy.done, total: busy.total }) }}</span>
                   <span class="lbl-short">{{ t('app.fetchingShort', { done: busy.done, total: busy.total }) }}</span>
                 </template>
@@ -383,15 +390,15 @@ onBeforeUnmount(() => {
           </div>
         </section>
 
-        <div class="progress" v-if="busy.active && busy.fileId === currentId" style="margin: -8px 0 12px">
+        <div class="progress" v-if="busyHere" style="margin: -8px 0 12px">
           <i :style="{ width: (busy.total ? (busy.done / busy.total) * 100 : 0) + '%' }" />
         </div>
 
-        <p v-if="cachedLinks < totalLinks && !busy.active" class="notice">
+        <p v-if="cachedLinks < totalLinks && !busyHere" class="notice">
           {{ t('app.noticeRemaining', { n: totalLinks - cachedLinks, cached: cachedLinks }) }}
         </p>
 
-        <p v-if="unmatched && !busy.active && cachedLinks === totalLinks" class="notice warn">
+        <p v-if="unmatched && !busyHere && cachedLinks === totalLinks" class="notice warn">
           {{ t('app.warnUnmatched', { names: (current?.players ?? []).join(t('common.listSep')) }) }}
           <button class="mini" style="margin-left: 6px" @click="session.savePlayers([])">{{ t('app.useListName') }}</button>
         </p>
@@ -452,7 +459,7 @@ onBeforeUnmount(() => {
         </template>
 
         <div v-else class="panel empty">
-          {{ busy.active ? t('app.fetchingData') : t('app.noData') }}
+          {{ busyHere ? t('app.fetchingData') : t('app.noData') }}
         </div>
 
         <!-- 一场都没匹配上时也要能看到哪些链接被漏掉了（否则用户无从查起） -->

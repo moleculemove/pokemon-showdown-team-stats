@@ -92,6 +92,8 @@ export function showHome() {
 export async function removeFile(id: string) {
   if (!confirm(t('app.confirmRemove'))) return
   const wasCurrent = currentId.value === id
+  // 删掉的清单不必再抓了；占着队列只会拖住下一份
+  replays.cancelFetch(id)
   await files.remove(id)
   if (wasCurrent) showHome()
 }
@@ -114,19 +116,24 @@ export async function clearHistoryCache(h: HistoryRec) {
 /** 工具栏的「清除缓存」：丢掉派生结果并重抓（保留清单） */
 export async function clearCache() {
   if (!confirm(t('app.confirmClearCache'))) return
+  // 先停掉在跑的批次，否则清完之后它还会把旧记录写回刚清空的分区
+  replays.cancelFetch()
   await db.clearComputation()
   replays.reset()
   stats.reset()
-  await replays.queueFetch(current.value, () => true)
+  const file = current.value
+  await replays.queueFetch(file, () => !!file && currentId.value === file.id)
   notify(t('app.toastCacheCleared'))
 }
 
 /** 首页的「全部清除」：回放、派生结果、历史一起清掉 */
 export async function clearAllCache() {
   if (!confirm(t('hist.confirmClearAll'))) return
+  replays.cancelFetch()
   await files.clearAllCaches()
   replays.reset()
   stats.reset()
-  if (current.value) void replays.queueFetch(current.value, () => true)
+  const file = current.value
+  if (file) void replays.queueFetch(file, () => currentId.value === file.id)
   notify(t('hist.toastAllCleared'))
 }

@@ -90,12 +90,22 @@ export function reset() {
 /* ---------------- 抓取 ---------------- */
 /** 抓取任务串行排队：同时只跑一个，避免两次抓取互相覆盖 */
 let chain: Promise<void> = Promise.resolve()
+/** 当前这一批的取消开关：切清单可以继续在后台抓，但清单被删 / 缓存被清后不该再往里写 */
+let abortCtl: AbortController | null = null
+
+/** 取消正在跑的抓取；传 fileId 时只取消属于那份清单的批次 */
+export function cancelFetch(fileId?: string) {
+  if (!abortCtl) return
+  if (fileId && busy.fileId !== fileId) return
+  abortCtl.abort()
+  abortCtl = null
+}
 
 /**
  * 排队补齐某份清单缺失的回放。
  * isCurrent 在抓取过程中被反复询问：用户切走之后，结果就不再写进「当前清单」。
  */
-export function queueFetch(file: FileRec | null, isCurrent: () => boolean = () => true): Promise<void> {
+export function queueFetch(file: FileRec | null, isCurrent: () => boolean): Promise<void> {
   const next = chain.then(() => fetchMissing(file, isCurrent)).catch(() => undefined)
   chain = next
   return next
@@ -106,25 +116,31 @@ async function fetchMissing(file: FileRec | null, isCurrent: () => boolean) {
   const missing = linksOf(file).filter((id) => !isCached(replays.value.get(id)))
   if (!missing.length) return
 
+  const ctl = (abortCtl = new AbortController())
   busy.active = true
   busy.fileId = file.id
   busy.total = missing.length
   busy.done = 0
   busy.label = t('app.fetchLabel')
   const errors: string[] = []
+  /** 这批真正落库了几条（全失败时不必清派生缓存） */
+  let stored = 0
 
   await pool(
     missing,
     async (id) => {
+      if (ctl.signal.aborted) return
       try {
-        const rec = await fetchReplay(id)
+        const rec = await fetchReplay(id, ctl.signal)
         await db.put('replays', rec)
+        stored++
         if (isCurrent()) {
           replays.value.set(id, rec)
           replays.value = new Map(replays.value)
         }
       } catch {
-        errors.push(id)
+        // 用户主动取消（删清单 / 清缓存）不算抓取失败，别报到界面上
+        if (!ctl.signal.aborted) errors.push(id)
       }
       busy.done++
     },
@@ -132,12 +148,16 @@ async function fetchMissing(file: FileRec | null, isCurrent: () => boolean) {
   )
 
   busy.active = false
+  if (abortCtl === ctl) abortCtl = null
   await refreshTotal()
-  if (!isCurrent()) return
 
+  // 只要落过库，旧派生结果就不可信。这一步不能挪到 isCurrent 判断之后：
+  // 抓取途中切走时记录已经写进缓存，而清单的 updatedAt 没变，那条清单下次
+  // 打开会命中旧 key，数字永久少算。
+  if (stored) await stats.invalidate()
+
+  if (!isCurrent()) return
   failed.value = errors
-  // 有新数据 → 让旧的计算结果失效，再重算当前这份
-  await stats.invalidate()
   await stats.refresh(file, replays.value)
   if (errors.length) notify(t('app.toastFetchFailed', { n: errors.length }))
 }

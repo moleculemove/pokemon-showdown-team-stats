@@ -49,8 +49,12 @@ function apply(ds: Dataset) {
 }
 
 /** 有新回放进来后，旧的派生结果不再可信 */
-export function invalidate(): Promise<void> {
-  return db.clear('computed')
+export async function invalidate(): Promise<void> {
+  try {
+    await db.clear('computed')
+  } catch {
+    // 清不掉（IDB 异常）不该把整条抓取流程打断；refresh 会照常重算当前这份
+  }
 }
 
 /**
@@ -75,15 +79,20 @@ export async function refresh(file: FileRec | null, map: Map<string, ReplayRecor
     return
   }
   const key = computedKey(file.id, file.updatedAt ?? 0, target.keys)
-  const cached = await db.get<Dataset>('computed', key)
+  // 读缓存失败（IDB 异常 / 配额）当作没命中，往下重算；不能因此把结果丢掉
+  const cached = await db.get<Dataset>('computed', key).catch(() => undefined)
   if (seq !== refreshSeq) return
   if (cached) {
     apply(cached)
     return
   }
   const ds = analyze(file, map, target)
-  // 存一份纯数据快照：Vue 的响应式代理无法直接结构化克隆
-  await db.put('computed', JSON.parse(JSON.stringify(ds)), key)
+  try {
+    // 存一份纯数据快照：Vue 的响应式代理无法直接结构化克隆
+    await db.put('computed', JSON.parse(JSON.stringify(ds)), key)
+  } catch {
+    // 写不进去（配额满 / 隐私模式）不影响这次显示，下次打开再算一遍而已
+  }
   // 写库期间可能已经切走；缓存照存（key 属于这份清单），但界面不再更新
   if (seq !== refreshSeq) return
   apply(ds)
