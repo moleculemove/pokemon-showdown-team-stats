@@ -133,8 +133,6 @@ function onDocDown(e: PointerEvent) {
 
 onMounted(() => document.addEventListener('pointerdown', onDocDown))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocDown))
-
-defineExpose({ commit })
 </script>
 
 <template>

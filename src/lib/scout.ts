@@ -47,12 +47,8 @@ export interface ScoutHit {
 export interface ScoutResult {
   /** 已按 id 去重、按时间倒序 */
   hits: ScoutHit[]
-  /** 接口返回的原始条数（去重前） */
-  raw: number
   /** 耗时（毫秒） */
   ms: number
-  /** 从结果里读到的分级展示名 */
-  tierName: string
 }
 
 interface RawReplay {
@@ -132,10 +128,8 @@ export async function scoutReplays(query: ScoutQuery, timeoutMs = DEFAULT_TIMEOU
   try {
     const data = await getJson(`${ENDPOINT}?${params.toString()}`, controller.signal)
     const hits: ScoutHit[] = []
-    let raw = 0
     for (const team of data.teams ?? []) {
       for (const r of team.replays ?? []) {
-        raw++
         const id = (r.id ?? '').trim()
         if (!id) continue
         hits.push({
@@ -158,9 +152,7 @@ export async function scoutReplays(query: ScoutQuery, timeoutMs = DEFAULT_TIMEOU
     uniq.sort((a, b) => b.at - a.at)
     return {
       hits: uniq,
-      raw,
-      ms: Date.now() - started,
-      tierName: uniq.find((h) => h.tierName)?.tierName ?? ''
+      ms: Date.now() - started
     }
   } finally {
     clearTimeout(timer)

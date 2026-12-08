@@ -118,9 +118,6 @@ select {
 
 .toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 14px; }
 .tb-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.toolbar .meta { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
-.toolbar .meta b { color: var(--ink); font-weight: 600; }
-.toolbar .grow { flex: 1; }
 
 /* 玩家行：桌面一整行（名字+场次+来源 ｜ 指定…+抓取），手机同样一行、只是文案收短 */
 .player-row { display: flex; align-items: center; gap: 10px; }
@@ -446,7 +443,6 @@ select {
 .field .hint { display: block; margin-top: 6px; font-size: 11px; color: var(--muted); line-height: 1.6; }
 .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .summary { margin: 4px 0 0; font-size: 12px; color: var(--sub); }
-.summary b { color: var(--ink); }
 
 /* ---------- 侦察站弹窗 ---------- */
 .field input[type="date"], .field select {
@@ -470,7 +466,6 @@ select {
   font: inherit; font-size: 13px; color: var(--ink); padding: 3px 2px;
 }
 .tags input:focus, .field .tags input[type="text"]:focus { border: none; box-shadow: none; }
-.tags input::-webkit-calendar-picker-indicator { display: none !important; opacity: 0; }
 .tag {
   display: inline-flex; align-items: center; gap: 2px; max-width: 100%;
   background: var(--accent-soft); border: 1px solid #dbe4f5; color: var(--accent);
