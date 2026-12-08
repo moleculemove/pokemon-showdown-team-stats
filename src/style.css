@@ -9,6 +9,8 @@
   --accent: #3a5ca8;
   --accent-soft: #eef2fa;
   --warm: #c4762c;
+  /* 队伍卡片交替色条的第二色（第一色用 --accent） */
+  --tone-b: #2e8a6c;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px rgba(16, 24, 40, 0.06);
   font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
   color: var(--ink);
@@ -139,6 +141,8 @@ select {
 
 /* ---------- 对局 / 队伍卡片 ---------- */
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+/* 队伍卡片比对局卡片再紧一档：同一屏能多看两支 */
+.grid-teams { gap: 8px; }
 @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
 
 .card {
@@ -154,7 +158,14 @@ select {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--pc, var(--accent));
 }
 .card .idx { color: var(--pc, var(--accent)); }
-.card.is-repeat::before { background: var(--warm); }
+
+.grid-teams .card { padding: 8px 12px 6px; }
+.grid-teams .card-head { gap: 6px; }
+.grid-teams .mons { margin-top: 2px; }
+.grid-teams .card-foot { margin-top: 1px; }
+/* 相邻两支队伍的对手不同 → 换一次左侧色条颜色，两色轮换 */
+.grid-teams .card.tone-b::before { background: var(--tone-b); }
+.grid-teams .card.tone-b .idx { color: var(--tone-b); }
 
 .card-head { display: flex; align-items: center; gap: 8px; }
 .card-head .idx { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .3px; }
@@ -464,6 +475,7 @@ select {
   .tab { padding: 6px 12px; }
 
   .card { padding: 9px 12px 7px; }
+  .grid-teams .card { padding: 7px 10px 5px; }
   .mons img { height: 56px; }
   .viewhead { flex-wrap: wrap; }
   .dropzone { padding: 24px 14px; }
