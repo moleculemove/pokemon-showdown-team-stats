@@ -64,12 +64,20 @@ select {
   border-bottom: 1px solid var(--line);
 }
 .topbar-inner { display: flex; align-items: center; gap: 18px; height: 62px; }
-.brand { display: flex; align-items: baseline; gap: 10px; }
-.brand b { font-size: 17px; letter-spacing: .2px; }
-.brand span { font-size: 12px; color: var(--muted); }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand b { font-size: 17px; letter-spacing: .2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar .spacer { flex: 1; }
 
-.filechips { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 10px; }
+/* 清单条：胶囊 + 统计 + 操作，桌面端「胶囊｜操作」一行、统计另起一行 */
+.listbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'chips actions' 'stats stats';
+  align-items: center;
+  gap: 3px 14px;
+  padding-bottom: 10px;
+}
+.filechips { grid-area: chips; display: flex; gap: 6px; overflow-x: auto; padding: 0; min-width: 0; }
 .chip {
   display: inline-flex; align-items: center; gap: 8px;
   border: 1px solid var(--line); background: #fff; color: var(--sub);
@@ -82,6 +90,18 @@ select {
 .chip .x:hover { opacity: 1; background: rgba(0,0,0,.08); }
 .chip.hist { border-style: dashed; color: var(--sub); }
 
+.list-stats {
+  grid-area: stats; display: flex; align-items: center; flex-wrap: wrap;
+  gap: 0 14px; font-size: 12px; color: var(--muted); min-width: 0;
+}
+.list-stats b { color: var(--ink); font-weight: 600; }
+.list-stats .stat-failed { color: #c4762c; }
+.list-actions { grid-area: actions; display: flex; align-items: center; gap: 2px; }
+.list-actions button { padding: 4px 9px; font-size: 12px; }
+
+/* 窄屏用短文案（桌面显示完整按钮名） */
+.lbl-short { display: none; }
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -89,12 +109,19 @@ select {
   box-shadow: var(--shadow);
 }
 
-.toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 13px 18px; }
+.toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 14px; }
 .tb-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .toolbar .meta { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
 .toolbar .meta b { color: var(--ink); font-weight: 600; }
 .toolbar .grow { flex: 1; }
+.player-field { align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; white-space: nowrap; }
+.player-field select { max-width: 200px; }
 
+.tabs-bar {
+  position: sticky; top: var(--topbar-h, 0px); z-index: 18;
+  display: flex; align-items: center;
+  padding: 7px 0 9px; margin-bottom: 8px; background: var(--bg);
+}
 .tabs { display: flex; gap: 4px; padding: 6px; background: #f1f3f7; border-radius: 10px; }
 .tab {
   border: none; background: transparent; color: var(--sub);
@@ -126,8 +153,8 @@ select {
 .card::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--pc, var(--accent));
 }
-.card.is-repeat::before { background: var(--warm); }
 .card .idx { color: var(--pc, var(--accent)); }
+.card.is-repeat::before { background: var(--warm); }
 
 .card-head { display: flex; align-items: center; gap: 8px; }
 .card-head .idx { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .3px; }
@@ -237,10 +264,20 @@ select {
 .ai-note b { color: var(--sub); font-weight: 600; }
 
 .toast {
-  position: fixed; right: 24px; bottom: 24px; z-index: 50;
+  position: fixed; right: 64px; bottom: 20px; z-index: 50;
   background: #202630; color: #fff; border-radius: 10px; padding: 10px 16px; font-size: 13px;
   box-shadow: 0 10px 30px rgba(16,24,40,.25);
 }
+
+/* 回到顶部：只有下拉之后才出现，正方形 + 箭头 */
+.to-top {
+  position: fixed; right: 18px; bottom: 18px; z-index: 40;
+  width: 36px; height: 36px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--sub);
+  box-shadow: 0 4px 14px rgba(16,24,40,.14);
+}
+.to-top:hover:not(:disabled) { color: var(--accent); border-color: #c8d2e4; background: #fff; }
 .notice {
   margin: 0 0 12px; padding: 9px 14px; font-size: 12px; color: #8a5a17;
   background: #fdf6ea; border: 1px solid #f0dfc2; border-radius: 10px;
@@ -387,17 +424,45 @@ select {
   .shell { width: calc(100% - 24px); }
   .content { padding: 14px 0 40px; }
 
-  /* 顶栏允许换行：原来固定 62px 单行，手机上会撑出横向滚动 */
-  .topbar-inner { height: auto; min-height: 54px; padding: 8px 0; flex-wrap: wrap; gap: 8px 10px; }
-  .topbar .spacer { display: none; }
-  .brand span { display: none; }
-  .brand b { font-size: 15px; }
-  .topbar-inner button { padding: 5px 10px; font-size: 12.5px; }
-  .filechips { padding-bottom: 8px; }
+  /* 顶栏固定一行：压缩宽度、窄屏换短文案，绝不换行也不撑出横向滚动 */
+  .topbar { position: static; }
+  .topbar-inner { height: 50px; min-height: 0; padding: 0; flex-wrap: nowrap; gap: 6px; }
+  .brand b { font-size: 13px; }
+  .topbar-inner button { padding: 4px 8px; font-size: 12px; }
+  .lang select { font-size: 11.5px; padding: 4px 4px 4px 7px; max-width: 84px; }
+  .lbl-long { display: none; }
+  .lbl-short { display: inline; }
 
-  .toolbar { padding: 10px 12px; }
+  /* 清单条：胶囊 / 统计 / 操作 各一行，操作行接在统计行下面 */
+  .listbar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'chips' 'stats' 'actions';
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+  .filechips { padding-bottom: 0; }
+  .list-stats {
+    gap: 0 10px; font-size: 11.5px; flex-wrap: nowrap;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .list-stats::-webkit-scrollbar { height: 0; }
+  .list-stats .stat-extra { display: none; }
+  .list-actions { justify-content: flex-start; gap: 0; }
+  .list-actions button { padding: 3px 7px; font-size: 11.5px; }
+
+  .toolbar { padding: 7px 10px; }
+  .tb-row { gap: 6px; }
+  .player-field { gap: 6px; }
+  .player-field select { max-width: 136px; font-size: 12px; padding: 4px 6px; }
+  .toolbar .src-tag { font-size: 10.5px; padding: 2px 7px; }
+  .toolbar .src-merged { display: none; }
+  /* 撑开用的弹性占位在窄屏只会把「抓取」按钮挤到下一行 */
+  .tb-row .grow { display: none; }
+
+  .tabs-bar { top: 0; padding: 6px 0 8px; }
   .tabs { padding: 4px; }
   .tab { padding: 6px 12px; }
+
   .card { padding: 9px 12px 7px; }
   .mons img { height: 56px; }
   .viewhead { flex-wrap: wrap; }
@@ -420,7 +485,22 @@ select {
   .usage-row .teams { grid-area: teams; }
   .usage-bar { height: 12px; }
 
-  .toast { left: 12px; right: 12px; bottom: 12px; text-align: center; }
+  .toast { left: 12px; right: 12px; bottom: 60px; text-align: center; }
+  .to-top { right: 12px; bottom: 12px; }
   .mask { padding: 5vh 12px 12px; }
   .modal { max-height: 90vh; }
+}
+
+/* 更窄的手机：品牌名让位给按钮，顶栏才稳得住一行 */
+@media (max-width: 480px) {
+  .brand { display: none; }
+  /* 「玩家」两字省掉，选择框 + 指定… + 来源标签 才能挤进一行 */
+  .pf-label { display: none; }
+  .player-field select { max-width: 122px; }
+}
+
+/* 320~360px 的老机型：再收一点，工具栏不折行 */
+@media (max-width: 360px) {
+  .toolbar { padding: 7px 8px; }
+  .player-field select { max-width: 104px; }
 }

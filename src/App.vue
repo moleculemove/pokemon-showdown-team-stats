@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import * as db from './lib/db'
 import { downloadBlob, renderGamesPage, renderTeamsPage, renderUsagePage } from './lib/render'
 import { followBrowserLocale, languages, locale, localeAuto, setLocale, t } from './i18n'
@@ -48,6 +48,20 @@ const page = reactive({ games: 1, teams: 1 })
 const exporting = ref(false)
 const imageCount = ref(0)
 const modal = ref<'create' | 'scoutNew' | 'players' | null>(null)
+
+/* ---------- 顶栏高度（标签页吸顶的偏移）与回到顶部 ---------- */
+const topbarEl = ref<HTMLElement | null>(null)
+const topbarH = ref(0)
+const showTop = ref(false)
+let topbarObserver: ResizeObserver | null = null
+
+/** 只有真的往下翻过才给回顶按钮：贴顶时它只会挡住内容 */
+function onScroll() {
+  showTop.value = window.scrollY > 240
+}
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 
 const gamePages = computed(() => Math.max(1, Math.ceil((bucket.value?.totalGames ?? 0) / PER_GAMES)))
 const teamPages = computed(() => Math.max(1, Math.ceil((bucket.value?.totalTeams ?? 0) / PER_TEAMS)))
@@ -196,12 +210,27 @@ watch(teamPages, (n) => (page.teams = Math.min(page.teams, n)))
 onMounted(async () => {
   await session.boot()
   imageCount.value = await db.count('images')
+
+  // 顶栏高度会随语言、清单条数变化：标签页要用真实高度做 sticky 的 top 偏移
+  const bar = topbarEl.value
+  if (bar) {
+    topbarH.value = bar.offsetHeight
+    topbarObserver = new ResizeObserver(() => (topbarH.value = bar.offsetHeight))
+    topbarObserver.observe(bar)
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
+})
+
+onBeforeUnmount(() => {
+  topbarObserver?.disconnect()
+  window.removeEventListener('scroll', onScroll)
 })
 </script>
 
 <template>
-  <div class="app" @dragover.prevent @drop.prevent="onDrop">
-    <header class="topbar">
+  <div class="app" :style="{ '--topbar-h': `${topbarH}px` }" @dragover.prevent @drop.prevent="onDrop">
+    <header class="topbar" ref="topbarEl">
       <div class="shell topbar-inner">
         <div class="brand"><b>Showdown Team Stats</b></div>
         <span class="spacer" />
@@ -211,13 +240,18 @@ onMounted(async () => {
             <option value="__auto">{{ t('app.langAutoOption') }}</option>
           </select>
         </label>
-        <button class="ghost" @click="modal = 'create'">{{ t('app.pasteNew') }}</button>
-        <button class="ghost" @click="modal = 'scoutNew'">{{ t('app.scoutNew') }}</button>
+        <button class="ghost" @click="modal = 'create'">
+          <span class="lbl-long">{{ t('app.pasteNew') }}</span><span class="lbl-short">{{ t('app.pasteShort') }}</span>
+        </button>
+        <button class="ghost" @click="modal = 'scoutNew'">
+          <span class="lbl-long">{{ t('app.scoutNew') }}</span><span class="lbl-short">{{ t('app.scoutShort') }}</span>
+        </button>
         <button class="primary" @click="pickFiles">{{ t('app.upload') }}</button>
         <input ref="fileInput" type="file" accept=".txt,.csv,text/plain" multiple hidden @change="onInputChange" />
       </div>
-      <div class="shell">
-        <div v-if="files.length" class="filechips">
+
+      <div v-if="files.length" class="shell listbar">
+        <div class="filechips">
           <button
             v-for="f in files"
             :key="f.id"
@@ -231,6 +265,27 @@ onMounted(async () => {
             <span class="x" :title="t('app.remove')" @click.stop="session.removeFile(f.id)">✕</span>
           </button>
           <button v-if="history.length" class="chip hist" @click="goHome">{{ t('app.historyEntry', { n: history.length }) }}</button>
+        </div>
+
+        <div v-if="current" class="list-stats">
+          <span>{{ t('app.statReplays') }} <b>{{ cachedLinks }}/{{ totalLinks }}</b></span>
+          <span v-if="dataset">{{ t('app.statGames') }} <b>{{ dataset.overall.totalGames }}</b></span>
+          <span v-if="dataset">{{ t('app.statTeams') }} <b>{{ dataset.overall.totalTeams }}</b></span>
+          <span v-if="dataset">{{ t('app.statSpecies') }} <b>{{ dataset.overall.usage.length }}</b></span>
+          <span v-if="dataset && dataset.tiers.length > 1" class="stat-extra">{{ t('app.statTiers') }} <b>{{ dataset.tiers.length }}</b></span>
+          <span v-if="failed.length" class="stat-failed">{{ t('app.statFailed', { n: failed.length }) }}</span>
+        </div>
+
+        <div v-if="current" class="list-actions">
+          <button class="ghost" :title="t('app.clearCache')" @click="session.clearCache">
+            <span class="lbl-long">{{ t('app.clearCache') }}</span><span class="lbl-short">{{ t('app.clearCacheShort') }}</span>
+          </button>
+          <button class="ghost" :title="t('app.clearArtifacts', { n: imageCount })" :disabled="!imageCount" @click="clearArtifacts">
+            <span class="lbl-long">{{ t('app.clearArtifacts', { n: imageCount }) }}</span><span class="lbl-short">{{ t('app.clearArtifactsShort', { n: imageCount }) }}</span>
+          </button>
+          <button class="ghost" :title="t('app.downloadPage')" :disabled="!dataset || exporting" @click="exportPage">
+            <span class="lbl-long">{{ exporting ? t('app.exporting') : t('app.downloadPage') }}</span><span class="lbl-short">{{ exporting ? t('app.exporting') : t('app.downloadPageShort') }}</span>
+          </button>
         </div>
       </div>
     </header>
@@ -265,8 +320,8 @@ onMounted(async () => {
       <template v-else>
         <section class="panel toolbar" style="margin-bottom: 14px">
           <div class="tb-row">
-            <label class="meta" style="align-items: center; display: flex; gap: 8px">
-              {{ t('app.playersLabel') }}
+            <label class="meta player-field">
+              <span class="pf-label">{{ t('app.playersLabel') }}</span>
               <select :value="selectValue" :disabled="!candidates.length" @change="session.choosePlayer(($event.target as HTMLSelectElement).value)">
                 <option v-if="!selectValue" value="" disabled>{{ dataset?.player || t('app.playerPending') }}</option>
                 <option v-for="c in candidates" :key="c.name" :value="c.name">
@@ -279,7 +334,7 @@ onMounted(async () => {
             <span v-if="sourceLabel" class="src-tag" :title="t('app.srcTitle', { src: sourceLabel })">{{ sourceLabel }}</span>
             <span
               v-if="dataset && dataset.aliases.length > 1"
-              class="src-tag"
+              class="src-tag src-merged"
               :title="t('app.mergedTitle', { list: dataset.aliases.join(t('common.listSep')) })"
             >
               {{ t('app.mergedForms', { n: dataset.aliases.length }) }}
@@ -287,18 +342,6 @@ onMounted(async () => {
 
             <span class="grow" />
 
-            <div class="meta">
-              <span>{{ t('app.statReplays') }} <b>{{ cachedLinks }}/{{ totalLinks }}</b></span>
-              <span v-if="dataset">{{ t('app.statGames') }} <b>{{ dataset.overall.totalGames }}</b></span>
-              <span v-if="dataset">{{ t('app.statTeams') }} <b>{{ dataset.overall.totalTeams }}</b></span>
-              <span v-if="dataset">{{ t('app.statSpecies') }} <b>{{ dataset.overall.usage.length }}</b></span>
-              <span v-if="dataset && dataset.tiers.length > 1">{{ t('app.statTiers') }} <b>{{ dataset.tiers.length }}</b></span>
-              <span v-if="failed.length" style="color: #c4762c">{{ t('app.statFailed', { n: failed.length }) }}</span>
-            </div>
-          </div>
-
-          <div class="tb-row">
-            <span class="grow" />
             <button
               v-if="busy.active || cachedLinks < totalLinks"
               class="primary"
@@ -310,10 +353,6 @@ onMounted(async () => {
                   ? t('app.fetching', { label: busy.label, done: busy.done, total: busy.total })
                   : t('app.fetchRemaining', { n: totalLinks - cachedLinks })
               }}
-            </button>
-            <button class="ghost" @click="session.clearCache">{{ t('app.clearCache') }}</button>
-            <button class="ghost" :disabled="!imageCount" @click="clearArtifacts">
-              {{ t('app.clearArtifacts', { n: imageCount }) }}
             </button>
           </div>
         </section>
@@ -331,16 +370,12 @@ onMounted(async () => {
           <button class="mini" style="margin-left: 6px" @click="session.savePlayers([])">{{ t('app.useListName') }}</button>
         </p>
 
-        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px">
+        <div class="tabs-bar">
           <div class="tabs">
             <button class="tab" :class="{ active: tab === 'games' }" @click="tab = 'games'">{{ t('app.tabGames') }}</button>
             <button class="tab" :class="{ active: tab === 'teams' }" @click="tab = 'teams'">{{ t('app.tabTeams') }}</button>
             <button class="tab" :class="{ active: tab === 'usage' }" @click="tab = 'usage'">{{ t('app.tabUsage') }}</button>
           </div>
-          <span class="grow" style="flex: 1" />
-          <button class="primary" :disabled="!dataset || exporting" @click="exportPage">
-            {{ exporting ? t('app.exporting') : t('app.downloadPage') }}
-          </button>
         </div>
 
         <div v-if="dataset && dataset.tiers.length > 1" class="tierbar" :title="t('tier.hint')">
@@ -428,6 +463,18 @@ onMounted(async () => {
       @close="modal = null"
       @save="onSavePlayers"
     />
+
+    <button
+      v-if="showTop"
+      class="to-top"
+      :title="t('app.toTop')"
+      :aria-label="t('app.toTop')"
+      @click="scrollToTop"
+    >
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+        <path d="M8 3.4 3.5 7.9l1.2 1.2L7 6.9V13h2V6.9l2.3 2.3 1.2-1.2z" fill="currentColor" />
+      </svg>
+    </button>
 
     <div v-if="toast" class="toast">{{ toast }}</div>
   </div>
