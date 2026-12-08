@@ -348,18 +348,23 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="pr-actions">
-              <button class="mini" @click="modal = 'players'">{{ t('app.assign') }}</button>
+              <button class="mini" @click="modal = 'players'">
+                <span class="lbl-long">{{ t('app.assign') }}</span><span class="lbl-short">{{ t('app.assignShort') }}</span>
+              </button>
               <button
                 v-if="busy.active || cachedLinks < totalLinks"
                 class="primary"
                 :disabled="busy.active || !current"
                 @click="fetchMissing"
               >
-                {{
-                  busy.active
-                    ? t('app.fetching', { label: busy.label, done: busy.done, total: busy.total })
-                    : t('app.fetchRemaining', { n: totalLinks - cachedLinks })
-                }}
+                <template v-if="busy.active">
+                  <span class="lbl-long">{{ t('app.fetching', { label: busy.label, done: busy.done, total: busy.total }) }}</span>
+                  <span class="lbl-short">{{ t('app.fetchingShort', { done: busy.done, total: busy.total }) }}</span>
+                </template>
+                <template v-else>
+                  <span class="lbl-long">{{ t('app.fetchRemaining', { n: totalLinks - cachedLinks }) }}</span>
+                  <span class="lbl-short">{{ t('app.fetchRemainingShort', { n: totalLinks - cachedLinks }) }}</span>
+                </template>
               </button>
             </div>
           </div>

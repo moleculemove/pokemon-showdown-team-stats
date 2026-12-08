@@ -120,7 +120,7 @@ select {
 .toolbar .meta b { color: var(--ink); font-weight: 600; }
 .toolbar .grow { flex: 1; }
 
-/* 玩家行：桌面一整行（名字+场次+来源 ｜ 指定…+抓取），窄屏拆两行 */
+/* 玩家行：桌面一整行（名字+场次+来源 ｜ 指定…+抓取），手机同样一行、只是文案收短 */
 .player-row { display: flex; align-items: center; gap: 10px; }
 .pr-top { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
 .pr-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -562,10 +562,11 @@ select {
 
   .toolbar { padding: 7px 10px; }
   .tb-row { gap: 6px; }
-  /* 玩家行拆两行：第一行名字+场次，第二行「指定…／抓取」 */
-  .player-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .pr-top { gap: 6px; }
-  .pr-actions { margin-left: 0; justify-content: space-between; }
+  /* 玩家行在手机上也保持一行：名字可以被省略，操作按钮靠右、不换行 */
+  .player-row { flex-wrap: nowrap; gap: 6px; }
+  .pr-top { flex: 1 1 auto; gap: 6px; }
+  .pr-actions { flex: none; margin-left: 0; }
+  .pr-actions button { padding: 4px 8px; font-size: 11.5px; }
   .pp-btn { font-size: 12px; padding: 3px 7px; }
   .chip { padding: 4px 10px; font-size: 12px; }
   .chip-name { max-width: 8.5em; }
