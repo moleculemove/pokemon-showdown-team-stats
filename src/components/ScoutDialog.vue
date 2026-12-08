@@ -173,7 +173,7 @@ function submit() {
     <template #footer>
       <button class="ghost" @click="emit('close')">{{ t('common.cancel') }}</button>
       <button class="primary" :disabled="!phases.length" @click="submit">
-        {{ t('scout.createBtn', { n: phases.length }) }}
+        {{ t('scout.createBtn', { n: kept.length }) }}
       </button>
     </template>
   </Modal>

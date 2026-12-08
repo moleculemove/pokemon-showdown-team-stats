@@ -40,7 +40,10 @@ export function parseList(text: string): PhaseRec[] {
 
 /** https://replay.pokemonshowdown.com/smogtours-gen5ou-995198?p2 → smogtours-gen5ou-995198 */
 export function replayId(url: string): string {
-  const clean = url.split('?')[0].split('#')[0].replace(/\/+$/, '')
+  const clean = url.split('?')[0].split('#')[0]
+    // 从 Markdown 链接或聊天里粘来的地址常带尾随标点（`[x](…-123)`、`…-123,`）
+    .replace(/[)\]}>.,;:!?'"」』]+$/, '')
+    .replace(/\/+$/, '')
   return clean.slice(clean.lastIndexOf('/') + 1)
 }
 
