@@ -110,12 +110,15 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 npm install
 
 npm run dev           # 开发服务器 → http://127.0.0.1:5180
+npm run dev:lan       # 局域网调试（手机访问）→ http://<本机 IP>:5173
 npm run check         # vue-tsc 类型检查
 npm run sprites:index # 改动 public/sprites 后重建 src/lib/sprite-map.json
 npm run build:single  # → app/index.html（交付用的单文件）
 npm run build         # → dist/（多文件构建，需要静态服务器）
 npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome）
 ```
+
+`npm run dev:lan` 固定监听 5173 且绑定 `0.0.0.0`，并会挑一个不受本机防火墙入站限制的 node 解释器——手机上打不开开发服务器时用它。
 
 根目录的 `index.html` 只是 Vite 入口：它指向 `/src/main.ts`，必须由开发服务器编译，所以直接双击只会看到一段开发入口说明，不会显示应用。要实际运行请用 `app/index.html`。
 
