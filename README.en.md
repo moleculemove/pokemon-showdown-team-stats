@@ -14,7 +14,7 @@ It is a single web page: `app/index.html` is the whole app. Download that one fi
 
 It can also be used online: https://moleculemove.github.io/pokemon-showdown-team-stats
 
-Apart from *New from fulllifegames.com*, fetching, parsing, grouping, counting and rendering all happen locally in the browser, and results are cached in IndexedDB.
+Apart from *Get links from fulllifegames.com*, fetching, parsing, grouping, counting and rendering all happen locally in the browser, and results are cached in IndexedDB.
 
 The interface is available in **Chinese** and **English**.
 
@@ -23,8 +23,8 @@ The interface is available in **Chinese** and **English**.
 | Method | How |
 | --- | --- |
 | **Upload a list** | Collect the replays into one file and upload them together.<br>Drag a `.txt` / `.csv` onto the window, or click *Upload list*. |
-| **Paste links** | Click *New from links* and paste replay links straight in. The player name is optional; without one the list is called *Untitled list*. |
-| **New from fulllifegames.com** | Click *New from fulllifegames.com*, give a player and a tier (dates optional), and let [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) find the links. |
+| **Paste links** | Click *Paste links* and paste replay links straight in. The player name is optional; without one the list is called *Untitled list*. |
+| **Get links from fulllifegames.com** | Click *Get links from fulllifegames.com*, give a player and a tier (dates optional), and let [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) find the links. |
 
 Once a list is added, the app fetches the replays one by one, reads the six Pokémon the target player brought to each game, groups identical lineups into one team, and renders three views that can be exported as PNG. Replays from **Gen 1–9, any tier** can be mixed in a single list: every replay carries its own tier, and the statistics can be split by it.
 
@@ -39,11 +39,11 @@ Mostly it is one link per line; a line that is not a link becomes the heading fo
 
 Files and pasted links take the same format.
 
-*Add links* accepts pasted links or a file, previews how many entries will be added, and skips anything already present ("N new, M duplicates ignored").
+A list is identified by its name, so **there is only ever one list per name**. Pasting links again, uploading a file with the same name, or fetching links for the same player merges into the existing list, skipping links it already has ("Merged into \"X\" · N new games").
 
 <p align="center">
-  <img src="docs/screenshot-scout.en.png" alt="New from fulllifegames.com" width="620"><br>
-  <em>New from fulllifegames.com</em>
+  <img src="docs/screenshot-scout.en.png" alt="Get links from fulllifegames.com" width="620"><br>
+  <em>Get links from fulllifegames.com</em>
 </p>
 
 ### Views
@@ -183,7 +183,7 @@ Conventions:
 │  │  ├─ HistoryPanel.vue     # past queries and cache cleanup on the landing page
 │  │  ├─ Pager.vue
 │  │  ├─ Modal.vue
-│  │  ├─ PickerDialog.vue     # new list / add links, with de-duplication preview
+│  │  ├─ PickerDialog.vue     # build a list from pasted links (merge by name, de-duplication preview)
 │  │  ├─ PlayersDialog.vue    # explicit player names
 │  │  ├─ ScoutDialog.vue      # links from fulllifegames.com
 │  │  └─ TagInput.vue         # Enter to commit, ✕ to remove

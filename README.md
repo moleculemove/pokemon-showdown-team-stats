@@ -14,7 +14,7 @@
 
 也可以在线使用：https://moleculemove.github.io/pokemon-showdown-team-stats
 
-除*从 fulllifegames.com 新建*外，抓取、解析、归并、计数、渲染全部在浏览器本地完成，结果缓存在 IndexedDB 中。
+除*从 fulllifegames.com 获取链接*外，抓取、解析、归并、计数、渲染全部在浏览器本地完成，结果缓存在 IndexedDB 中。
 
 目前，此工具支持**中文**与**英文**。
 
@@ -23,8 +23,8 @@
 | 方式 | 操作 |
 | --- | --- |
 | **上传清单** | 自行将回放集合在一个文件中之后集中上传。<br>把 `.txt` / `.csv`拖进窗口，或点 *上传清单*。 |
-| **粘贴链接** | 点 *粘贴链接新建*，可直接粘贴回放链接；玩家名可留空，留空时清单名取「未命名清单」。 |
-| **从 fulllifegames.com 新建** | 点 *从 fulllifegames.com 新建*，给玩家、分级（可选日期），由 [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) 找链接。 |
+| **粘贴链接** | 点 *粘贴链接*，可直接粘贴回放链接；玩家名可留空，留空时清单名取「未命名清单」。 |
+| **从 fulllifegames.com 获取链接** | 点 *从 fulllifegames.com 获取链接*，给玩家、分级（可选日期），由 [ReplayScouter](https://fulllifegames.com/Tools/ReplayScouter/) 找链接。 |
 
 添加回放后，应用逐条抓取回放，读出目标玩家每场带上的 6 只宝可梦，把相同阵容归并成一支队伍，并渲染三种可视结果，可导出为 PNG。**Gen 1–9、任意分级**的回放可以混在同一份清单里：每条回放自带分级，统计可按分级切分。
 
@@ -39,11 +39,11 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 
 文件和粘贴链接接受的格式都一样。
 
-*追加链接* 接受粘贴的链接或文件会先预览加入多少条，已存在的自动跳过（显示「新增 N 条，M 条重复已忽略」）。
+清单按名字认定身份：**同名清单只有一份**。再次粘贴链接、再次上传同名文件、或用同一个玩家名重新获取链接，都会直接并进已有清单，已存在的链接自动跳过，界面提示「已并入「X」，新增 N 场」。
 
 <p align="center">
-  <img src="docs/screenshot-scout.png" alt="从 fulllifegames.com 新建" width="620"><br>
-  <em>从 fulllifegames.com 新建</em>
+  <img src="docs/screenshot-scout.png" alt="从 fulllifegames.com 获取链接" width="620"><br>
+  <em>从 fulllifegames.com 获取链接</em>
 </p>
 
 ### 视图
@@ -185,7 +185,7 @@ npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome�
 │  │  ├─ HistoryPanel.vue     # 首页的历史查询与缓存清理
 │  │  ├─ Pager.vue
 │  │  ├─ Modal.vue
-│  │  ├─ PickerDialog.vue     # 新建 / 追加，带去重预览
+│  │  ├─ PickerDialog.vue     # 粘贴链接建清单，同名合并 + 去重预览
 │  │  ├─ PlayersDialog.vue    # 指定玩家名
 │  │  ├─ ScoutDialog.vue      # 从 fulllifegames.com 取链接
 │  │  └─ TagInput.vue         # 回车提交、✕ 删除的标签输入

@@ -71,6 +71,13 @@ const shotTab = async (index, file) => {
   console.log('  ✓', file)
 }
 
+const clickInModal = (text) =>
+  ev(`(()=>{
+    const b=[...document.querySelectorAll('.modal button')].find(x=>x.textContent.replace(/\\s+/g,' ').trim().startsWith(${JSON.stringify(text)}));
+    if(!b) return 'not-found';
+    b.click(); return 'ok';
+  })()`)
+
 const setLang = async (code) => {
   await ev(`(()=>{
     const s=document.querySelector('.lang select');
@@ -97,14 +104,14 @@ const shootScout = async (buttonText, fetchText, doneText, file) => {
     return 'ok';
   })()`)
   await sleep(300)
-  await clickText(fetchText)
+  await clickInModal(fetchText)
   await page.waitFor(`document.body.textContent.includes(${JSON.stringify(doneText)})`, '侦察结果', 120000)
   await sleep(600)
   const box = await ev(`(()=>{const m=document.querySelector('.modal');const r=m.getBoundingClientRect();
     return {x:r.x, y:r.y+window.scrollY, width:r.width, height:r.height}})()`)
   await page.shoot(path.join(OUT, file), box)
   console.log('  ✓', file, `${Math.round(box.width)}x${Math.round(box.height)}`)
-  await clickText('取消')
+  await clickInModal('取消')
   await sleep(400)
 }
 
@@ -113,7 +120,7 @@ await ev(`localStorage.setItem('showdown-team-stats:locale','zh'); 1`)
 await page.go(PAGE)
 await page.waitFor("!!document.querySelector('.topbar')", '顶栏渲染')
 
-await clickText('粘贴链接新建')
+await clickText('粘贴链接')
 await page.waitFor("!!document.querySelector('.modal textarea')", '新建弹窗')
 await ev(`(()=>{
   const t=document.querySelector('.modal textarea');
@@ -128,24 +135,25 @@ await sleep(300)
 
 const submit = await ev(`(()=>{const b=document.querySelector('.modal button.primary');return {text:b.textContent.trim(),disabled:b.disabled}})()`)
 if (submit.disabled) throw new Error(`提交按钮不可用（${submit.text}）：玩家名没填进去？`)
-await clickText('创建（')
+await clickText('创建 / 合并（')
 
 console.log(`抓取 ${want} 场回放…`)
-await page.waitFor("document.body.textContent.includes('回放已全部缓存')", '全部缓存', 300000)
+// 全部缓存后「抓取剩余」按钮会整体消失，用它当完成信号比文案稳
+await page.waitFor("!document.querySelector('.toolbar .primary')", '全部缓存', 300000)
 
 // ---------- 中文 ----------
 await sleep(800)
 await shotTab(0, 'screenshot-games.png')
 await shotTab(1, 'screenshot-teams.png')
 await shotTab(2, 'screenshot-usage.png')
-await shootScout('从 fulllifegames.com 新建', '获取链接', '获取到', 'screenshot-scout.png')
+await shootScout('从 fulllifegames.com 获取链接', '获取链接', '获取到', 'screenshot-scout.png')
 
 // ---------- English ----------
 await setLang('en')
 await shotTab(0, 'screenshot-games.en.png')
 await shotTab(1, 'screenshot-teams.en.png')
 await shotTab(2, 'screenshot-usage.en.png')
-await shootScout('New from fulllifegames.com', 'Get links', 'links in', 'screenshot-scout.en.png')
+await shootScout('Get links from fulllifegames.com', 'Get links', 'links in', 'screenshot-scout.en.png')
 
 await page.close()
 server.close()
