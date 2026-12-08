@@ -18,6 +18,7 @@ import PlayerPicker from './components/PlayerPicker.vue'
 import PlayersDialog from './components/PlayersDialog.vue'
 import ScoutDialog from './components/ScoutDialog.vue'
 import HistoryPanel from './components/HistoryPanel.vue'
+import MissingPanel from './components/MissingPanel.vue'
 import type { PhaseRec } from './lib/types'
 
 const PER_GAMES = 50
@@ -430,15 +431,14 @@ onBeforeUnmount(() => {
             />
             <UsageView :bucket="bucket" />
           </div>
-
-          <p v-if="dataset.missing.length" class="hint" style="margin-top: 14px">
-            {{ t('app.missing', { list: dataset.missing.join(t('common.listSep')) }) }}
-          </p>
         </template>
 
         <div v-else class="panel empty">
           {{ busy.active ? t('app.fetchingData') : t('app.noData') }}
         </div>
+
+        <!-- 一场都没匹配上时也要能看到哪些链接被漏掉了（否则用户无从查起） -->
+        <MissingPanel v-if="dataset?.missing.length" :ids="dataset.missing" />
       </template>
     </main>
 

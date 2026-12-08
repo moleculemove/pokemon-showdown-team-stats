@@ -334,6 +334,48 @@ select {
 .progress { height: 3px; background: var(--line-soft); border-radius: 2px; overflow: hidden; margin-top: 10px; }
 .progress i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 
+/* ---------- 未纳入统计（折叠清单，逐条可点开原回放） ---------- */
+.missing {
+  margin-top: 14px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.missing-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 9px 14px; cursor: pointer; list-style: none;
+  font-size: 12.5px; color: var(--sub);
+}
+.missing-head::-webkit-details-marker { display: none; }
+.missing-head::marker { content: ""; }
+.missing-head:hover { background: #fbfcfe; }
+.missing-caret { flex: none; color: var(--muted); transition: transform .15s; }
+.missing[open] .missing-caret { transform: rotate(90deg); }
+.missing-title { color: var(--ink); font-weight: 600; }
+.missing-count {
+  flex: none; font-size: 11px; font-variant-numeric: tabular-nums;
+  color: #8a5a17; background: #fdf6ea; border: 1px solid #f0dfc2;
+  border-radius: 999px; padding: 1px 8px;
+}
+.missing-hint { font-size: 11.5px; color: var(--muted); }
+.missing-list {
+  margin: 0; padding: 6px 14px 10px; list-style: none;
+  border-top: 1px solid var(--line-soft);
+  max-height: 320px; overflow: auto; display: grid; gap: 1px;
+}
+.missing-list li { min-width: 0; }
+.missing-list a {
+  display: flex; gap: 10px; align-items: baseline; padding: 5px 6px; border-radius: 7px;
+  font-family: Consolas, "Courier New", monospace; font-size: 11.5px;
+  color: var(--accent); word-break: break-all;
+}
+.missing-list a:hover { background: var(--accent-soft); text-decoration: none; }
+.missing-idx { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  /* 手机端说明折到第二行会把这块撑高，标题 + 条数已经够看懂 */
+  .missing-hint { display: none; }
+  .missing-list { max-height: 260px; }
+}
+
 /* ---------- 标签 / 小按钮 ---------- */
 .mini {
   font-size: 11px; padding: 2px 8px; border-radius: 6px; border-color: var(--line);
