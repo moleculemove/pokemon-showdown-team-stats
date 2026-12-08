@@ -7,6 +7,7 @@
  *
  *   npm run shots                     # 用 scripts/shot-list.txt，输出到 docs/
  *   SHOT_LIST=my.txt SHOT_OUT=/tmp/o npm run shots
+ *   SHOT_ONLY=en-scout npm run shots   # 只补某一步：zh-views / zh-scout / en-views / en-scout
  *
  * 产出：docs/screenshot-{games,teams,usage,scout}.png（中文）与同名的 .en.png（英文）。
  * 玩家名在界面上是可选的，但脚本仍显式填 SHOT_PLAYER：它同时是清单名，
@@ -27,6 +28,11 @@ const TIER = process.env.SHOT_TIER || 'gen3ou'
 const WIDTH = Number(process.env.SHOT_WIDTH || 1280)
 const HEIGHT = Number(process.env.SHOT_HEIGHT || 800)
 const DSF = Number(process.env.SHOT_DSF || 1.17)
+
+// 只重截某一步：SHOT_ONLY=zh-views,zh-scout,en-views,en-scout（默认全截）。
+// 某张图失败时不必整轮重跑——建清单与抓取总要做，只是跳过后面的截图。
+const ONLY = (process.env.SHOT_ONLY || 'all').split(',').map((s) => s.trim()).filter(Boolean)
+const wantShot = (k) => ONLY.includes('all') || ONLY.includes(k)
 
 const html = fs.readFileSync(APP)
 const list = fs.readFileSync(LIST_FILE, 'utf8').trim()
@@ -104,8 +110,15 @@ const shootScout = async (buttonText, fetchText, doneText, file) => {
     return 'ok';
   })()`)
   await sleep(300)
+  // 分级联想面板会在截图里盖住日期行。收起方式：先失焦，再在弹窗里发一次
+  // pointerdown（组件靠「点外部」关列表，单靠 blur 不收）。别用 Esc——Modal
+  // 全局监听 Esc，会直接把弹窗关掉，之后就永远等不到结果。
+  await ev(`(()=>{const m=document.querySelector('.modal');
+    document.querySelectorAll('.modal .tags input')[1].blur();
+    m.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); return 1})()`)
+  await sleep(250)
   await clickInModal(fetchText)
-  await page.waitFor(`document.body.textContent.includes(${JSON.stringify(doneText)})`, '侦察结果', 120000)
+  await page.waitFor(`document.body.textContent.includes(${JSON.stringify(doneText)})`, '侦察结果', 300000)
   await sleep(600)
   const box = await ev(`(()=>{const m=document.querySelector('.modal');const r=m.getBoundingClientRect();
     return {x:r.x, y:r.y+window.scrollY, width:r.width, height:r.height}})()`)
@@ -120,40 +133,59 @@ await ev(`localStorage.setItem('showdown-team-stats:locale','zh'); 1`)
 await page.go(PAGE)
 await page.waitFor("!!document.querySelector('.topbar')", '顶栏渲染')
 
-await clickText('粘贴链接')
-await page.waitFor("!!document.querySelector('.modal textarea')", '新建弹窗')
-await ev(`(()=>{
-  const t=document.querySelector('.modal textarea');
-  const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;
-  set.call(t, ${JSON.stringify(list)});
-  t.dispatchEvent(new Event('input',{bubbles:true}));
-  return 1;
-})()`)
-await page.waitFor(`document.body.textContent.includes('解析到 ${want} 条链接')`, '解析预览')
-await fillTag(PLAYER)
-await sleep(300)
+// 侦察截图不需要清单：只截弹窗时跳过建清单与抓取，重试一次才几十秒。
+if (wantShot('zh-views') || wantShot('en-views')) {
+  await clickText('粘贴链接')
+  await page.waitFor("!!document.querySelector('.modal textarea')", '新建弹窗')
+  await ev(`(()=>{
+    const t=document.querySelector('.modal textarea');
+    const set=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;
+    set.call(t, ${JSON.stringify(list)});
+    t.dispatchEvent(new Event('input',{bubbles:true}));
+    return 1;
+  })()`)
+  await page.waitFor(`document.body.textContent.includes('解析到 ${want} 条链接')`, '解析预览')
+  await fillTag(PLAYER)
+  await sleep(300)
 
-const submit = await ev(`(()=>{const b=document.querySelector('.modal button.primary');return {text:b.textContent.trim(),disabled:b.disabled}})()`)
-if (submit.disabled) throw new Error(`提交按钮不可用（${submit.text}）：玩家名没填进去？`)
-await clickText('创建 / 合并（')
+  const submit = await ev(`(()=>{const b=document.querySelector('.modal button.primary');return {text:b.textContent.trim(),disabled:b.disabled}})()`)
+  if (submit.disabled) throw new Error(`提交按钮不可用（${submit.text}）：玩家名没填进去？`)
+  await clickText('创建 / 合并（')
 
-console.log(`抓取 ${want} 场回放…`)
-// 全部缓存后「抓取剩余」按钮会整体消失，用它当完成信号比文案稳
-await page.waitFor("!document.querySelector('.toolbar .primary')", '全部缓存', 300000)
+  console.log(`抓取 ${want} 场回放…`)
+  // 完成信号：统计行出现「28/28」这种同分子分母。只看「抓取剩余」按钮消失不行——
+  // 清单刚建好、链接还没进 store 时按钮本来就不在，会立刻通过，截到抓取中的空页面。
+  await page.waitFor(
+    `new RegExp('(^|[^0-9])${want}\\s*\\/\\s*${want}([^0-9]|$)').test(document.body.textContent)
+     && !document.querySelector('.progress')`,
+    '全部缓存',
+    300000,
+  )
+}
 
 // ---------- 中文 ----------
-await sleep(800)
-await shotTab(0, 'screenshot-games.png')
-await shotTab(1, 'screenshot-teams.png')
-await shotTab(2, 'screenshot-usage.png')
-await shootScout('从 fulllifegames.com 获取链接', '获取链接', '获取到', 'screenshot-scout.png')
+if (wantShot('zh-views')) {
+  await sleep(800)
+  await shotTab(0, 'screenshot-games.png')
+  await shotTab(1, 'screenshot-teams.png')
+  await shotTab(2, 'screenshot-usage.png')
+}
+if (wantShot('zh-scout')) {
+  await shootScout('从 fulllifegames.com 获取链接', '获取链接', '获取到', 'screenshot-scout.png')
+}
 
 // ---------- English ----------
-await setLang('en')
-await shotTab(0, 'screenshot-games.en.png')
-await shotTab(1, 'screenshot-teams.en.png')
-await shotTab(2, 'screenshot-usage.en.png')
-await shootScout('Get links from fulllifegames.com', 'Get links', 'links in', 'screenshot-scout.en.png')
+if (wantShot('en-views') || wantShot('en-scout')) {
+  await setLang('en')
+}
+if (wantShot('en-views')) {
+  await shotTab(0, 'screenshot-games.en.png')
+  await shotTab(1, 'screenshot-teams.en.png')
+  await shotTab(2, 'screenshot-usage.en.png')
+}
+if (wantShot('en-scout')) {
+  await shootScout('Get links from fulllifegames.com', 'Get links', 'links in', 'screenshot-scout.en.png')
+}
 
 await page.close()
 server.close()
