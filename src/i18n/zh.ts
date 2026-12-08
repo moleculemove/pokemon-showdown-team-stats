@@ -28,7 +28,6 @@ export const zh = {
   /* ---------- 工具条 ---------- */
   'app.playersLabel': '玩家',
   'app.playerPending': '待识别',
-  'app.playerOption': '{name} · {n} 场',
   'app.assign': '指定…',
   'app.srcPlayers': '指定玩家',
   'app.srcFilename': '按清单名匹配',

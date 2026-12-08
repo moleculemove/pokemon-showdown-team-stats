@@ -30,7 +30,6 @@ export const en: Record<MessageKey, string> = {
   /* ---------- toolbar ---------- */
   'app.playersLabel': 'Player',
   'app.playerPending': 'detecting',
-  'app.playerOption': '{name} · {n} game|{name} · {n} games',
   'app.assign': 'Custom…',
   'app.srcPlayers': 'custom name',
   'app.srcFilename': 'from list name',

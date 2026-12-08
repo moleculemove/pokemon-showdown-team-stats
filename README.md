@@ -187,8 +187,9 @@ npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome�
 │  │  ├─ Modal.vue
 │  │  ├─ PickerDialog.vue     # 粘贴链接建清单，同名合并 + 去重预览
 │  │  ├─ PlayersDialog.vue    # 指定玩家名
+│  │  ├─ PlayerPicker.vue     # 工具条的玩家选择（名字省略、场次定宽）
 │  │  ├─ ScoutDialog.vue      # 从 fulllifegames.com 取链接
-│  │  └─ TagInput.vue         # 回车提交、✕ 删除的标签输入
+│  │  └─ TagInput.vue         # 回车提交、✕ 删除的标签输入，带联想面板
 │  ├─ i18n/
 │  │  ├─ index.ts             # 语言注册、浏览器探测、t()
 │  │  ├─ zh.ts                # 中文 —— 键的唯一来源

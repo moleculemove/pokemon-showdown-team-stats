@@ -14,6 +14,7 @@ import TeamsView from './components/TeamsView.vue'
 import UsageView from './components/UsageView.vue'
 import Pager from './components/Pager.vue'
 import PickerDialog from './components/PickerDialog.vue'
+import PlayerPicker from './components/PlayerPicker.vue'
 import PlayersDialog from './components/PlayersDialog.vue'
 import ScoutDialog from './components/ScoutDialog.vue'
 import HistoryPanel from './components/HistoryPanel.vue'
@@ -25,6 +26,12 @@ const PER_TEAMS = 12
 /* ---------- 数据：都来自 stores ---------- */
 const files = filesStore.files
 const linkCount = filesStore.linkCount
+
+/** 清单胶囊里的场次：定宽两位，更多的折成 99+，免得长名字把数字挤没 */
+function chipGames(n: number) {
+  return t('app.chipGames', { n: n > 99 ? '99+' : String(n) })
+}
+
 const history = filesStore.history
 const cachedReplays = replaysStore.cachedTotal
 const busy = replaysStore.busy
@@ -259,9 +266,9 @@ onBeforeUnmount(() => {
             :class="{ active: f.id === currentId }"
             @click="openFile(f.id)"
           >
-            <span>{{ f.name }}</span>
+            <span class="chip-name" :title="f.name">{{ f.name }}</span>
             <span v-if="f.players?.length" class="mini-tag">{{ t('app.chipAssigned') }}</span>
-            <span class="num">{{ t('app.chipGames', { n: linkCount(f.phases) }) }}</span>
+            <span class="num">{{ chipGames(linkCount(f.phases)) }}</span>
             <span class="x" :title="t('app.remove')" @click.stop="session.removeFile(f.id)">✕</span>
           </button>
           <button v-if="history.length" class="chip hist" @click="goHome">{{ t('app.historyEntry', { n: history.length }) }}</button>
@@ -319,41 +326,41 @@ onBeforeUnmount(() => {
 
       <template v-else>
         <section class="panel toolbar" style="margin-bottom: 14px">
-          <div class="tb-row">
-            <label class="meta player-field">
+          <div class="tb-row player-row">
+            <div class="pr-top">
               <span class="pf-label">{{ t('app.playersLabel') }}</span>
-              <select :value="selectValue" :disabled="!candidates.length" @change="session.choosePlayer(($event.target as HTMLSelectElement).value)">
-                <option v-if="!selectValue" value="" disabled>{{ dataset?.player || t('app.playerPending') }}</option>
-                <option v-for="c in candidates" :key="c.name" :value="c.name">
-                  {{ t('app.playerOption', { name: c.name, n: c.count }) }}
-                </option>
-              </select>
+              <PlayerPicker
+                :value="selectValue"
+                :candidates="candidates"
+                :pending="dataset?.player || t('app.playerPending')"
+                :disabled="!candidates.length"
+                @select="session.choosePlayer"
+              />
+              <span v-if="sourceLabel" class="src-tag" :title="t('app.srcTitle', { src: sourceLabel })">{{ sourceLabel }}</span>
+              <span
+                v-if="dataset && dataset.aliases.length > 1"
+                class="src-tag src-merged"
+                :title="t('app.mergedTitle', { list: dataset.aliases.join(t('common.listSep')) })"
+              >
+                {{ t('app.mergedForms', { n: dataset.aliases.length }) }}
+              </span>
+            </div>
+
+            <div class="pr-actions">
               <button class="mini" @click="modal = 'players'">{{ t('app.assign') }}</button>
-            </label>
-
-            <span v-if="sourceLabel" class="src-tag" :title="t('app.srcTitle', { src: sourceLabel })">{{ sourceLabel }}</span>
-            <span
-              v-if="dataset && dataset.aliases.length > 1"
-              class="src-tag src-merged"
-              :title="t('app.mergedTitle', { list: dataset.aliases.join(t('common.listSep')) })"
-            >
-              {{ t('app.mergedForms', { n: dataset.aliases.length }) }}
-            </span>
-
-            <span class="grow" />
-
-            <button
-              v-if="busy.active || cachedLinks < totalLinks"
-              class="primary"
-              :disabled="busy.active || !current"
-              @click="fetchMissing"
-            >
-              {{
-                busy.active
-                  ? t('app.fetching', { label: busy.label, done: busy.done, total: busy.total })
-                  : t('app.fetchRemaining', { n: totalLinks - cachedLinks })
-              }}
-            </button>
+              <button
+                v-if="busy.active || cachedLinks < totalLinks"
+                class="primary"
+                :disabled="busy.active || !current"
+                @click="fetchMissing"
+              >
+                {{
+                  busy.active
+                    ? t('app.fetching', { label: busy.label, done: busy.done, total: busy.total })
+                    : t('app.fetchRemaining', { n: totalLinks - cachedLinks })
+                }}
+              </button>
+            </div>
           </div>
         </section>
 

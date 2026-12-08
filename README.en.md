@@ -185,8 +185,9 @@ Conventions:
 │  │  ├─ Modal.vue
 │  │  ├─ PickerDialog.vue     # build a list from pasted links (merge by name, de-duplication preview)
 │  │  ├─ PlayersDialog.vue    # explicit player names
+│  │  ├─ PlayerPicker.vue     # toolbar player picker (name elided, count fixed)
 │  │  ├─ ScoutDialog.vue      # links from fulllifegames.com
-│  │  └─ TagInput.vue         # Enter to commit, ✕ to remove
+│  │  └─ TagInput.vue         # Enter to commit, ✕ to remove, with a suggestion list
 │  ├─ i18n/
 │  │  ├─ index.ts             # locale registry, browser detection, t()
 │  │  ├─ zh.ts                # Chinese — source of truth for keys
