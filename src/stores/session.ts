@@ -1,6 +1,5 @@
 import { computed, ref } from 'vue'
 import * as db from '../lib/db'
-import { linkKeys, mergePhases } from '../lib/parser'
 import { t } from '../i18n'
 import { notify } from './ui'
 import * as files from './files'
@@ -19,17 +18,7 @@ export const current = computed(() => files.files.value.find((f) => f.id === cur
 export const totalLinks = computed(() => files.linkCount(current.value?.phases ?? []))
 export const cachedLinks = computed(() => replays.cachedCountOf(current.value))
 
-/** 追加链接时用来判断「这条是否已经在清单里」 */
-export const existingKeys = computed(() => (current.value ? [...linkKeys(current.value.phases)] : []))
-
-/** 侦察弹窗的预填值：当前清单已指定的玩家、已经出现过的分级 */
-export const scoutPlayers = computed(() =>
-  current.value?.players?.length
-    ? current.value.players
-    : stats.dataset.value?.player
-      ? [stats.dataset.value.player]
-      : []
-)
+/** 侦察弹窗的预填值：当前清单出现过的分级 */
 export const scoutTiers = computed(() => stats.dataset.value?.tiers.map((b) => b.id) ?? [])
 
 /** 启动：读清单与历史，有的话自动打开第一份 */
@@ -65,27 +54,14 @@ export async function importFiles(list: FileList | File[]) {
   if (last) await selectFile(last)
 }
 
-/** 用粘贴 / 侦察得到的链接新建清单 */
+/** 用粘贴 / 侦察得到的链接建立清单：已有同名清单时就并进去 */
 export async function createList(payload: { players: string[]; phases: PhaseRec[] }) {
-  const id = await files.createList(payload)
-  await selectFile(id)
-  notify(t('app.toastCreated', { name: current.value?.name ?? t('app.unnamedList') }))
-}
-
-/** 往当前清单追加链接（重复的跳过） */
-export async function appendLinks(payload: { phases: PhaseRec[] }) {
-  const file = current.value
-  if (!file) return
-  const added = mergePhases(file.phases, payload.phases)
-  if (!added) {
-    notify(t('app.toastAllDup'))
-    return
-  }
-  await files.save(file)
-  notify(t('app.toastAppended', { n: added, total: totalLinks.value }))
-  // 先把已有缓存算出来给用户看，缺的在后台补
-  await stats.refresh(file, replays.replays.value)
-  void replays.queueFetch(file, () => currentId.value === file.id)
+  const res = await files.createList(payload)
+  await selectFile(res.id)
+  const name = current.value?.name ?? t('app.unnamedList')
+  if (!res.merged) notify(t('app.toastCreated', { name }))
+  else if (res.added) notify(t('app.toastMerged', { name, n: res.added }))
+  else notify(t('app.toastAllDup'))
 }
 
 /** 设定 / 清空清单的玩家名（清空 = 退回按清单名匹配，再不行自动识别） */

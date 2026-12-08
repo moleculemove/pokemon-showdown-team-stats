@@ -38,7 +38,7 @@ export interface FileRec {
   name: string
   phases: PhaseRec[]
   createdAt: number
-  /** 内容更新时间（追加链接后变化，用来让计算缓存失效） */
+  /** 内容更新时间（合并新链接后变化，用来让计算缓存失效） */
   updatedAt?: number
   /** 指定的玩家名（可多个，原始写法）；为空则退回用文件名匹配，再不行自动识别 */
   players?: string[]

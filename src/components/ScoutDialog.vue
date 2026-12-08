@@ -2,18 +2,12 @@
 import { computed, ref } from 'vue'
 import Modal from './Modal.vue'
 import TagInput from './TagInput.vue'
-import { canonId } from '../lib/parser'
 import { ScoutError, TIER_SUGGESTIONS, scoutReplays, type ScoutResult } from '../lib/scout'
 import { dateInputValue, dayLabel } from '../lib/time'
 import { t } from '../i18n'
 import type { PhaseRec } from '../lib/types'
 
 const props = defineProps<{
-  mode: 'create' | 'append'
-  /** append 模式：清单里已有的链接（canonId），用于算「新增几条」 */
-  existing?: string[]
-  /** 预填的玩家名（append 模式取当前清单已指定的玩家） */
-  defaultPlayers?: string[]
   /** 分级下拉里优先列出的 id（来自当前数据） */
   tierSuggestions?: string[]
 }>()
@@ -29,7 +23,7 @@ const LIMITS = [
   { value: 'all', n: Infinity }
 ]
 
-const players = ref<string[]>([...(props.defaultPlayers ?? [])])
+const players = ref<string[]>([])
 const tiers = ref<string[]>(props.tierSuggestions?.length ? [props.tierSuggestions[0]] : [])
 const minDate = ref('')
 const maxDate = ref('')
@@ -65,28 +59,10 @@ const phases = computed<PhaseRec[]>(() => {
   return links.length ? [{ name: phaseName.value, links }] : []
 })
 
-const totalLinks = computed(() => phases.value.reduce((n, p) => n + p.links.length, 0))
-
 /** 结果预览：接口带上传时间，就在链接前面标上日期 */
 const previewLines = computed(() =>
   kept.value.slice(0, 6).map((h) => (h.at ? `${dayLabel(h.at * 1000)}  ${h.link}` : h.link))
 )
-
-/** 相对清单已有的链接，真正新增的条数 */
-const fresh = computed(() => {
-  const seen = new Set(props.existing ?? [])
-  let n = 0
-  for (const p of phases.value) {
-    for (const id of p.links) {
-      const key = canonId(id)
-      if (seen.has(key)) continue
-      seen.add(key)
-      n++
-    }
-  }
-  return n
-})
-const duplicate = computed(() => (props.mode === 'append' ? totalLinks.value - fresh.value : 0))
 
 const missing = computed(() => {
   if (!players.value.length) return t('scout.needPlayer')
@@ -134,18 +110,13 @@ async function run() {
 }
 
 function submit() {
-  if (!fresh.value) return
-  emit('submit', { players: props.mode === 'create' ? [...players.value] : [], phases: phases.value })
+  if (!phases.value.length) return
+  emit('submit', { players: [...players.value], phases: phases.value })
 }
 </script>
 
 <template>
-  <Modal
-    :title="mode === 'create' ? t('scout.createTitle') : t('scout.appendTitle')"
-    :subtitle="mode === 'create' ? t('scout.createSub') : t('scout.appendSub')"
-    wide
-    @close="emit('close')"
-  >
+  <Modal :title="t('scout.createTitle')" :subtitle="t('scout.createSub')" wide @close="emit('close')">
     <div class="scout-row">
       <label class="field">
         <span class="label">{{ t('scout.playerLabel') }}</span>
@@ -191,13 +162,7 @@ function submit() {
     <p v-if="error" class="scout-error">{{ error }}</p>
 
     <template v-if="result && !error">
-      <p class="summary">
-        <b>{{ t('scout.ready', { n: result.hits.length, ms: (result.ms / 1000).toFixed(1) }) }}</b>
-        <template v-if="mode === 'create'">{{ t('scout.summaryFresh', { n: fresh }) }}</template>
-        <template v-else>
-          {{ t('scout.summaryFresh', { n: fresh }) }}<template v-if="duplicate">{{ t('scout.summaryDup', { n: duplicate }) }}</template>
-        </template>
-      </p>
+      <p class="summary">{{ t('scout.ready', { n: result.hits.length, ms: (result.ms / 1000).toFixed(1) }) }}</p>
       <p v-if="truncated" class="scout-hint">{{ t('scout.truncated', { total: result.hits.length, kept: kept.length }) }}</p>
       <pre class="scout-links">{{ previewLines.join('\n') }}<template v-if="kept.length > 6">
 … {{ t('scout.previewMore', { n: kept.length - 6 }) }}</template></pre>
@@ -207,8 +172,8 @@ function submit() {
 
     <template #footer>
       <button class="ghost" @click="emit('close')">{{ t('common.cancel') }}</button>
-      <button class="primary" :disabled="!fresh" @click="submit">
-        {{ mode === 'create' ? t('scout.createBtn', { n: fresh }) : t('scout.appendBtn', { n: fresh }) }}
+      <button class="primary" :disabled="!phases.length" @click="submit">
+        {{ t('scout.createBtn', { n: phases.length }) }}
       </button>
     </template>
   </Modal>

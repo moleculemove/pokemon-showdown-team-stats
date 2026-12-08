@@ -40,8 +40,6 @@ const currentId = session.currentId
 const current = session.current
 const totalLinks = session.totalLinks
 const cachedLinks = session.cachedLinks
-const existingKeys = session.existingKeys
-const scoutPlayers = session.scoutPlayers
 const scoutTiers = session.scoutTiers
 
 /* ---------- 纯界面状态 ---------- */
@@ -49,7 +47,7 @@ const tab = ref<'games' | 'teams' | 'usage'>('games')
 const page = reactive({ games: 1, teams: 1 })
 const exporting = ref(false)
 const imageCount = ref(0)
-const modal = ref<'create' | 'append' | 'scoutNew' | 'scoutAppend' | 'players' | null>(null)
+const modal = ref<'create' | 'scoutNew' | 'players' | null>(null)
 
 const gamePages = computed(() => Math.max(1, Math.ceil((bucket.value?.totalGames ?? 0) / PER_GAMES)))
 const teamPages = computed(() => Math.max(1, Math.ceil((bucket.value?.totalTeams ?? 0) / PER_TEAMS)))
@@ -99,11 +97,6 @@ function fetchMissing() {
 async function onCreateList(payload: { players: string[]; phases: PhaseRec[] }) {
   modal.value = null
   await session.createList(payload)
-}
-
-async function onAppendLinks(payload: { phases: PhaseRec[] }) {
-  modal.value = null
-  await session.appendLinks(payload)
 }
 
 async function onSavePlayers(names: string[]) {
@@ -210,7 +203,7 @@ onMounted(async () => {
   <div class="app" @dragover.prevent @drop.prevent="onDrop">
     <header class="topbar">
       <div class="shell topbar-inner">
-        <div class="brand"><b>Showdown Team Stats</b><span>{{ t('app.brandSub') }}</span></div>
+        <div class="brand"><b>Showdown Team Stats</b></div>
         <span class="spacer" />
         <label class="lang" :title="langTitle">
           <select :value="locale" @change="changeLang">
@@ -307,20 +300,17 @@ onMounted(async () => {
           <div class="tb-row">
             <span class="grow" />
             <button
-              :class="{ primary: !busy.active && cachedLinks < totalLinks }"
-              :disabled="busy.active || !current || cachedLinks === totalLinks"
+              v-if="busy.active || cachedLinks < totalLinks"
+              class="primary"
+              :disabled="busy.active || !current"
               @click="fetchMissing"
             >
               {{
                 busy.active
                   ? t('app.fetching', { label: busy.label, done: busy.done, total: busy.total })
-                  : cachedLinks < totalLinks
-                    ? t('app.fetchRemaining', { n: totalLinks - cachedLinks })
-                    : t('app.fetchAllCached')
+                  : t('app.fetchRemaining', { n: totalLinks - cachedLinks })
               }}
             </button>
-            <button class="ghost" @click="modal = 'append'">{{ t('app.appendLinks') }}</button>
-            <button class="ghost" @click="modal = 'scoutAppend'">{{ t('app.scoutAppend') }}</button>
             <button class="ghost" @click="session.clearCache">{{ t('app.clearCache') }}</button>
             <button class="ghost" :disabled="!imageCount" @click="clearArtifacts">
               {{ t('app.clearArtifacts', { n: imageCount }) }}
@@ -420,34 +410,15 @@ onMounted(async () => {
 
     <PickerDialog
       v-if="modal === 'create'"
-      mode="create"
       :suggestions="candidates.map((c) => c.name)"
       @close="modal = null"
       @submit="onCreateList"
     />
-    <PickerDialog
-      v-if="modal === 'append'"
-      mode="append"
-      :existing="existingKeys"
-      @close="modal = null"
-      @submit="onAppendLinks"
-    />
     <ScoutDialog
       v-if="modal === 'scoutNew'"
-      mode="create"
-      :default-players="[]"
       :tier-suggestions="scoutTiers"
       @close="modal = null"
       @submit="onCreateList"
-    />
-    <ScoutDialog
-      v-if="modal === 'scoutAppend'"
-      mode="append"
-      :existing="existingKeys"
-      :default-players="scoutPlayers"
-      :tier-suggestions="scoutTiers"
-      @close="modal = null"
-      @submit="onAppendLinks"
     />
     <PlayersDialog
       v-if="modal === 'players' && current"

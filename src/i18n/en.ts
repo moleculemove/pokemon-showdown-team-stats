@@ -8,16 +8,17 @@ import type { MessageKey } from './zh'
 export const en: Record<MessageKey, string> = {
   /* ---------- document / top bar ---------- */
   'doc.title': 'Showdown Team Stats · Lineup overview',
-  'app.brandSub': 'Pokémon Showdown replay lineups · Gen 1–9',
   'app.langLabel': 'Language',
   'app.langAuto': 'Following browser language (currently {lang})',
-  'app.langAutoOption': 'Auto (browser)',
-  'app.pasteNew': 'New from links',
+  'app.langAutoOption': 'Auto',
+  'app.pasteNew': 'Paste links',
+  'app.pasteShort': 'Links',
   'app.upload': 'Upload list',
   'app.chipAssigned': 'custom',
   'app.chipGames': '{n} game|{n} games',
   'app.remove': 'Remove',
   'app.historyEntry': 'History ({n})',
+  'app.toTop': 'Back to top',
 
   /* ---------- empty state ---------- */
   'app.dropTitle': 'Drop a replay list here, or click to pick a file',
@@ -44,12 +45,12 @@ export const en: Record<MessageKey, string> = {
   'app.statTiers': 'tiers',
   'app.statFailed': '{n} failed',
   'app.fetchRemaining': 'Fetch {n} remaining',
-  'app.fetchAllCached': 'All replays cached',
   'app.fetching': '{label} {done}/{total}',
   'app.fetchLabel': 'Fetching',
-  'app.appendLinks': 'Add links',
   'app.clearCache': 'Clear cache',
+  'app.clearCacheShort': 'Cache',
   'app.clearArtifacts': 'Clear images ({n})',
+  'app.clearArtifactsShort': 'Images ({n})',
   'app.noticeRemaining':
     '{n} replay not fetched yet (stats cover the {cached} cached)|{n} replays not fetched yet (stats cover the {cached} cached)',
   'app.warnUnmatched': 'The player name "{names}" was not found in these replays.',
@@ -61,6 +62,7 @@ export const en: Record<MessageKey, string> = {
   'app.tabUsage': 'Usage',
   'app.exporting': 'Rendering…',
   'app.downloadPage': 'Download page as image',
+  'app.downloadPageShort': 'Save image',
 
   /* ---------- tier (the replay's format, e.g. [Gen 5] OU) ---------- */
   'tier.label': 'Tier',
@@ -83,8 +85,8 @@ export const en: Record<MessageKey, string> = {
   'app.toastPickTxt': 'Please choose a .txt or .csv list file',
   'app.toastNoLinks': 'No replay links found in {name}',
   'app.toastCreated': 'Created "{name}"',
+  'app.toastMerged': 'Merged into "{name}" · {n} new game|Merged into "{name}" · {n} new games',
   'app.toastAllDup': 'Those links are all in the list already',
-  'app.toastAppended': 'Added {n} game|Added {n} games',
   'app.toastPlayersSet': 'Player set: {names}',
   'app.toastListNameMode': 'Now matching by list name',
   'app.confirmRemove': 'Remove this list from the sidebar? (Cached replays are kept.)',
@@ -110,10 +112,9 @@ export const en: Record<MessageKey, string> = {
   'usage.rowTeams': '{t}/{n} teams',
 
   /* ---------- dialog: paste links ---------- */
-  'picker.createTitle': 'Create list from pasted links',
-  'picker.createSub': 'No file needed: paste the replay links — the player name is optional — and add more any time.',
-  'picker.appendTitle': 'Add replay links',
-  'picker.appendSub': 'New links are merged into the current list; duplicates are skipped.',
+  'picker.createTitle': 'Paste links',
+  'picker.createSub':
+    'No file needed — paste the replay links. The player name is optional; lists with the same name are merged and duplicates skipped.',
   'picker.playerLabel': 'Player name (optional)',
   'picker.playerHint':
     'Press Enter to add a name (✕ removes it); matching ignores case, spaces and non-ASCII characters. Leave it empty and the player appearing most in these replays is used — you can change it later on the toolbar.',
@@ -123,18 +124,14 @@ export const en: Record<MessageKey, string> = {
     'One link per line; optional phase heading lines:\nMastermind\nhttps://replay.pokemonshowdown.com/smogtours-gen5ou-995198\nhttps://replay.pokemonshowdown.com/gen5ou-2702166062-...',
   'picker.summaryParsed': 'Parsed {n} link|Parsed {n} links',
   'picker.summaryGroups': '{n} group|{n} groups',
-  'picker.summaryFresh': ', {n} new',
-  'picker.summaryDup': ', {n} duplicate ignored|, {n} duplicates ignored',
-  'picker.createBtn': 'Create ({n} game)|Create ({n} games)',
-  'picker.appendBtn': 'Add {n}',
+  'picker.createBtn': 'Create / merge ({n} game)|Create / merge ({n} games)',
 
   /* ---------- dialog: pull links from a scouter ---------- */
-  'app.scoutNew': 'New from fulllifegames.com',
-  'app.scoutAppend': 'Add from fulllifegames.com',
-  'scout.createTitle': 'Create a list from fulllifegames.com',
-  'scout.appendTitle': 'Add replays from fulllifegames.com',
-  'scout.createSub': 'Player + tier + dates in, replay links out of the ReplayScouter API; logs are still fetched one by one.',
-  'scout.appendSub': 'Results are merged into the current list; links already present are skipped.',
+  'app.scoutNew': 'Get links from fulllifegames.com',
+  'app.scoutShort': 'Get links',
+  'scout.createTitle': 'Get links from fulllifegames.com',
+  'scout.createSub':
+    'Player + tier + dates in, replay links out of the ReplayScouter API; logs are still fetched one by one.',
   'scout.playerLabel': 'Player name',
   'scout.playerHint':
     'Type an account name and press Enter (✕ removes one); add as many as you need. Each is queried separately, then merged and de-duplicated.',
@@ -151,10 +148,8 @@ export const en: Record<MessageKey, string> = {
   'scout.fetch': 'Get links',
   'scout.fetching': 'Querying…',
   'scout.ready': 'Got {n} link in {ms}s|Got {n} links in {ms}s',
-  'scout.summaryFresh': ', {n} new',
-  'scout.summaryDup': ', {n} already in the list',
   'scout.truncated':
-    '{total} in total — keeping the {kept} most recent. Split the date range and add the rest in another pass.',
+    '{total} in total — keeping the {kept} most recent. Split the date range and fetch the rest in another pass.',
   'scout.previewMore': '{n} more',
   'scout.empty': 'No replays matched. Check the tier id and the player name.',
   'scout.badRequest': 'Bad request: {msg}',
@@ -163,8 +158,7 @@ export const en: Record<MessageKey, string> = {
   'scout.needPlayer': 'Enter a player name first.',
   'scout.needTier': 'Enter a tier id first.',
   'scout.badRange': 'The start date is after the end date.',
-  'scout.createBtn': 'Create ({n} game)|Create ({n} games)',
-  'scout.appendBtn': 'Add {n}',
+  'scout.createBtn': 'Create / merge ({n} game)|Create / merge ({n} games)',
   'scout.note':
     'Links come from the public ReplayScouter API on fulllifegames.com; it returns links only, never logs.',
 

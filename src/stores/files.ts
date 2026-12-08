@@ -1,7 +1,8 @@
 import { ref } from 'vue'
 import * as db from '../lib/db'
-import { fileIdFor, parseList } from '../lib/parser'
+import { fileIdFor, mergePhases, parseList } from '../lib/parser'
 import { filePrefix } from '../lib/cache'
+import { fold } from '../lib/names'
 import { t } from '../i18n'
 import { notify } from './ui'
 import type { FileRec, HistoryRec, PhaseRec } from '../lib/types'
@@ -53,6 +54,25 @@ export async function loadFiles() {
   await loadHistory()
 }
 
+/** 清单的身份就是名字（玩家名或文件名）：名字相同就该是同一份清单 */
+function findByName(name: string): FileRec | undefined {
+  const key = fold(name)
+  return files.value.find((f) => fold(f.name) === key)
+}
+
+/**
+ * 把新链接并进已有同名清单，返回真正新增的条数。
+ * 内容变了才落盘（updatedAt 推进 → 派生缓存自动失效），顺手作废它的移除存档。
+ */
+async function mergeInto(target: FileRec, phases: PhaseRec[], players?: string[]): Promise<number> {
+  const added = mergePhases(target.phases, phases)
+  if (!added) return 0
+  if (players?.length && !target.players?.length) target.players = [...players]
+  await save(target)
+  await db.del('meta', HISTORY_PREFIX + target.id)
+  return added
+}
+
 /** 导入一批拖入/选择的文本文件，返回最后一个清单 id（一个都没导入成功时返回空串） */
 export async function importFiles(list: FileList | File[]): Promise<string> {
   const arr = [...list].filter((f) => /\.(txt|text|csv)$/i.test(f.name) || f.type.startsWith('text'))
@@ -69,6 +89,14 @@ export async function importFiles(list: FileList | File[]): Promise<string> {
       continue
     }
     const name = f.name.replace(/\.(txt|csv)$/i, '')
+    // 同名清单就地合并：同一个人的清单重复上传不该变成两份
+    const same = findByName(name)
+    if (same) {
+      const added = await mergeInto(same, phases)
+      notify(added ? t('app.toastMerged', { name: same.name, n: added }) : t('app.toastAllDup'))
+      last = same.id
+      continue
+    }
     const rec: FileRec = {
       id: fileIdFor(name, phases),
       name,
@@ -85,11 +113,25 @@ export async function importFiles(list: FileList | File[]): Promise<string> {
   return last
 }
 
-/** 用粘贴/侦察得到的链接新建清单，返回新清单 id */
-export async function createList(payload: { players: string[]; phases: PhaseRec[] }): Promise<string> {
+export interface CreateResult {
+  id: string
+  /** 真正新增的链接条数（重复的已跳过） */
+  added: number
+  /** true = 并进了已有的同名清单，false = 新开了一份 */
+  merged: boolean
+}
+
+/** 用粘贴/侦察得到的链接建立清单：已有同名清单时合并进去，返回清单 id */
+export async function createList(payload: { players: string[]; phases: PhaseRec[] }): Promise<CreateResult> {
   // 玩家名可选：没填时清单名退回「未命名清单」，它归一化后为空，
   // 不会误当作玩家名去匹配，统计会自动识别出场最多的人
   const name = payload.players[0] ?? t('app.unnamedList')
+  // 只有填了玩家名才按名字认亲：留空的清单没有身份，合并会把两个人的数据混到一处
+  const same = payload.players.length ? findByName(name) : undefined
+  if (same) {
+    const added = await mergeInto(same, payload.phases, payload.players)
+    return { id: same.id, added, merged: true }
+  }
   const now = Date.now()
   const rec: FileRec = {
     id: fileIdFor(name, payload.phases),
@@ -103,10 +145,10 @@ export async function createList(payload: { players: string[]; phases: PhaseRec[
   await db.put('files', snapshot(rec))
   await db.del('meta', HISTORY_PREFIX + rec.id)
   await loadFiles()
-  return rec.id
+  return { id: rec.id, added: linkCount(rec.phases), merged: false }
 }
 
-/** 把清单写回存储：改过内容（追加链接 / 改玩家名）后调用，updatedAt 会推进 */
+/** 把清单写回存储：改过内容（并入新链接 / 改玩家名）后调用，updatedAt 会推进 */
 export async function save(file: FileRec) {
   file.updatedAt = Date.now()
   await db.put('files', snapshot(file))
