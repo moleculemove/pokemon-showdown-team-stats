@@ -10,9 +10,9 @@
 
 ## 快速开始
 
-它是一个单网页应用。app/index.html就是它的全部了。只需要下载app/index.html，并在浏览器中打开它就可以。
+它是一个单文件网页应用，`app/index.html`就是整个应用。只需要下载它并用浏览器打开就可以使用。
 
-也可以在线使用：https://moleculemove.github.io/pokemon-showdown-team-stats
+你也可以在线使用我部署的版本：https://moleculemove.github.io/pokemon-showdown-team-stats
 
 除*从 fulllifegames.com 获取链接*外，抓取、解析、归并、计数、渲染全部在浏览器本地完成，结果缓存在 IndexedDB 中。
 
@@ -28,6 +28,8 @@
 
 添加回放后，应用逐条抓取回放，读出目标玩家每场带上的 6 只宝可梦，把相同阵容归并成一支队伍，并渲染三种可视结果，可导出为 PNG。**Gen 1–9、任意分级**的回放可以混在同一份清单里：每条回放自带分级，统计可按分级切分。
 
+> 注：在没有队伍预览（Gen1~4）的分级中，应用会将相同六只宝可梦、但首发不同视作**不同队伍**。Gen5及之后不再考虑顺序。
+
 - 格式
 ```
 标题
@@ -35,11 +37,9 @@ https://replay.pokemonshowdown.com/smogtours-gen5ou-995198
 https://replay.pokemonshowdown.com/gen5ou-2702166062
 ```
 
-主要就是每行一个链接；对于非链接行，会当作随后一批链接的标题。
+上传文件和直接粘贴使用相同的格式：每行一个链接，可选标题。应用将非链接行当作随后一批链接的标题。
 
-文件和粘贴链接接受的格式都一样。
-
-清单按名字认定身份：**同名清单只有一份**。再次添加同名清单时，新回放并进已有清单，已存在的链接自动跳过。
+清单通过名字区分，**同名清单只有一份**。新回放合并进已有清单时，已存在的链接会自动跳过。
 
 <p align="center">
   <img src="docs/screenshot-scout.png" alt="从 fulllifegames.com 获取链接" width="620"><br>
@@ -47,8 +47,6 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 </p>
 
 ### 视图
-
-> 注：在Gen1~4的分级中，应用会将相同六只宝可梦、但首发不同视作**不同队伍**。Gen5及之后不再考虑顺序。
 
 <p align="center">
   <img src="docs/screenshot-games.png" alt="对局一览" width="820"><br>
@@ -98,7 +96,7 @@ https://replay.pokemonshowdown.com/gen5ou-2702166062
 
 点掉清单胶囊只是关闭它，**它所对应的回放与计算结果仍然留在缓存里**，可以从`历史`中重新打开。
 
-`历史`中可以清理已缓存的回放。每一条历史清单都可以单独清理。「全部清除」会删掉**所有**回放缓存（包括仍被其它清单使用的）、计算结果与历史记录。保存的清单本身不受影响。
+`历史`中可以清理已缓存的回放。每一条历史清单都可以单独清理。「全部清除」会删掉**所有**回放缓存（包括仍被其它清单使用的）、计算结果与历史记录。不过，它并不会将已打开的清单以及其对应哪些回放的信息清理掉（会重新抓取）。
 
 ## 开发
 
@@ -126,22 +124,20 @@ npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome�
 
 - 关于抓取：
 
-
   - 每条回放请求 `https://replay.pokemonshowdown.com/<id>.json`。这个接口带 `Access-Control-Allow-Origin: *`，浏览器可以直接取，不需要代理，从 `file://`（origin 为 `null`）也能用。请求显式带 `no-store`，不会命中浏览器自己的旧副本。
   - 一份清单里没缓存的链接会一次抓完，**同时 4 条**（`replay.ts` 的 `pool`）；不同清单的抓取任务在 `replays.ts` 里串行排队，切清单不会让两批结果互相覆盖。
-  - 抓过的回放写进 IndexedDB，下次打开不再请求。只有三种情况会重抓：缓存结构版本过时、这条记录解析不出任何宝可梦、上次这条失败了。
+  - 抓过的回放写进 IndexedDB，下次打开不再请求。只有两种情况会重抓：缓存结构版本过时、上次这条失败了。抓取成功但日志里没有宝可梦的空回放也会记下、不再重抓——它会出现在「未纳入统计」里，标着「抓过·无队伍」，要再试就点 *清除缓存*。
   - 单条失败（4xx/5xx、断网、返回的不是合法 JSON）不会中断整批：失败的链接汇总到工具条上，并弹一条「N 条回放抓取失败」，下次打开这份清单再试。没有退避重试，所以一次导入几百条时是稳定的 4 并发。
 
 **请合理利用工具，不要滥用抓取。**
 
-- 取链接只省下整理清单这一步：响应里没有战斗日志，应用仍会逐条请求 `replay.pokemonshowdown.com`。
+- *从 fulllifegames.com 获取链接*就只是字面意思上的取链接，具体内容仍旧需要从 `replay.pokemonshowdown.com` 逐条获取。
 
 - 分级取自回放 JSON 的 `formatid` / `format`；若这两个字段暂时取不到，就从链接推断（`smogtours-gen5ou-995198` → `gen5ou`）。
 
 - 回放日期取自回放 JSON 的 `uploadtime`（Unix 秒），界面与导出的 PNG 按本地时区显示为 `YYYY-MM-DD`。缓存记录带结构版本，版本不符的记录会在下次加载时重抓以补上新字段，不需要手动清缓存。
 
 - ReplayScouter 是一个生成的 OpenAPI 客户端（`GET/POST /Scout`），带 `Access-Control-Allow-Origin: *`（含预检），可直接从 `file://` 调用。它偶尔会断连（空响应），因此 `scout.ts` 会隔一小段时间重试一次，90 秒后放弃，并把 400 的 `ProblemDetails` 转成可读信息。同一次查询会按玩家重复返回同一场战斗，用 `canonId` 去重。
-
 
 ### 新增一种语言
 
@@ -157,7 +153,7 @@ npm run shots         # 重截 docs/ 里的界面图（需要本机 Edge/Chrome�
 - `zh.ts` 是键的唯一来源，`MessageKey` 由它推导。其它词典声明为 `Record<MessageKey, string>`，漏翻译会**编译报错**，不会静默回落。
 - 插值写作 `{name}`，调用 `t('key', { name })`。
 - 复数写作 `'单数|复数'`，由 `n` 参数（或 `count`）选择。中文没有复数形态，直接不写 `|`。
-- 分隔符与标点放在翻译里（例如 `common.listSep` 中文为 `、`，英文为 `, `），不要硬编码在组件中。
+- 分隔符与标点放在翻译里（例如 `common.listSep` 中文为 `、`，英文为 `, `），不硬编码在组件中。
 
 ### 项目结构
 
